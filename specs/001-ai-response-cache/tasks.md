@@ -68,26 +68,26 @@
 
 **Independent Test**: два пользователя с одинаковыми параметрами получают разные записи.
 
-- [ ] T019 [P] [US3] Тест изоляции: результаты двух `userId` не пересекаются, ключи независимы (FR-002, SC-005)
-- [ ] T020 [P] [US3] Тест пустого результата: пустой список кэшируется на `emptyTtl`, второй вызов не идёт в модель (FR-010)
-- [ ] T021 [US3] Тест: исключение модели пробрасывается в `GlobalExceptionHandler` без подмены устаревшими данными (FR-012)
+- [x] T019 [P] [US3] Тест изоляции: результаты двух `userId` не пересекаются, ключи независимы (FR-002, SC-005)
+- [x] T020 [P] [US3] Тест пустого результата: пустой список кэшируется на `emptyTtl`, второй вызов не идёт в модель (FR-010)
+- [x] T021 [US3] Тест: исключение модели пробрасывается в `GlobalExceptionHandler` без подмены устаревшими данными (FR-012)
 
 ## Phase 6: User Story 4 — наблюдаемость и отключение (P3)
 
 **Goal**: видно попадания и промахи; кэш отключается свойством.
 
-- [ ] T022 [P] [US4] Тест `src/test/java/com/example/bartexchangeai/cache/RecommendationCacheMetricsTest.java`: после попадания растёт `cache.gets`, бин metrics зарегистрирован (FR-007)
-- [ ] T023 [P] [US4] Тест `enabled=false`: loader вызывается на каждый запрос, кэш пуст (FR-008, SC-006)
-- [ ] T024 [US4] Описать в `README.md` раздел «Кэш рекомендаций»: свойства, метрики, как отключить
+- [x] T022 [P] [US4] Тест `src/test/java/com/example/bartexchangeai/cache/RecommendationCacheMetricsTest.java`: после попадания растёт `cache.gets`, бин metrics зарегистрирован (FR-007)
+- [x] T023 [P] [US4] Тест `enabled=false`: loader вызывается на каждый запрос, кэш пуст (FR-008, SC-006)
+- [x] T024 [US4] Описать в `README.md` раздел «Кэш рекомендаций»: свойства, метрики, как отключить
 
 ## Phase 7: Concurrency (FR-009, SC-007)
 
-- [ ] T025 Тест `src/test/java/com/example/bartexchangeai/cache/RecommendationCacheConcurrencyTest.java`: 100 потоков на один ключ → loader вызван один раз, все получили одинаковый результат
+- [x] T025 Тест `src/test/java/com/example/bartexchangeai/cache/RecommendationCacheConcurrencyTest.java`: 100 потоков на один ключ → loader вызван один раз, все получили одинаковый результат
 
 ## Phase 8: Polish & Cross-Cutting
 
-- [ ] T026 [P] Убедиться, что `@Cacheable(value = "dashboard_stats")` и `spring.cache.caffeine.spec` не конфликтуют с новым компонентом; при необходимости оставить их как есть и зафиксировать в README
-- [ ] T027 [P] Прогнать `./gradlew build` и `./gradlew dependencyCheckAnalyze` — оба зелёные, без новых подавлений
+- [x] T026 [P] Убедиться, что `@Cacheable(value = "dashboard_stats")` и `spring.cache.caffeine.spec` не конфликтуют с новым компонентом; при необходимости оставить их как есть и зафиксировать в README
+- [x] T027 [P] Прогнать `./gradlew build` и `./gradlew dependencyCheckAnalyze` — оба зелёные, без новых подавлений
 - [ ] T028 Пройти 4 сценария из `quickstart.md` на dev-профиле и записать результат в PR
 
 ## Dependencies

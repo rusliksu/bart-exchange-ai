@@ -139,6 +139,81 @@ class RecommendationCacheTest {
         assertEquals(2, calls.get());
     }
 
+    @Test
+    void differentUsersAreIsolated() {
+        newCache(true);
+        AtomicInteger calls = new AtomicInteger();
+        List<RecommendationDto> firstUser = List.of(
+                new RecommendationDto(1L, "Ноутбук", "Электроника", 0.9, "для первого"));
+        List<RecommendationDto> secondUser = List.of(
+                new RecommendationDto(2L, "Велосипед", "Спорт", 0.8, "для второго"));
+
+        List<RecommendationDto> a = cache.get(1L, () -> {
+            calls.incrementAndGet();
+            return firstUser;
+        });
+        List<RecommendationDto> b = cache.get(2L, () -> {
+            calls.incrementAndGet();
+            return secondUser;
+        });
+
+        assertEquals(firstUser, a);
+        assertEquals(secondUser, b);
+        assertEquals(2, calls.get());
+    }
+
+    @Test
+    void invalidateRemovesOnlyThatKey() {
+        newCache(true);
+        AtomicInteger calls = new AtomicInteger();
+        cache.get(1L, () -> {
+            calls.incrementAndGet();
+            return VALUE;
+        });
+        cache.get(2L, () -> {
+            calls.incrementAndGet();
+            return VALUE;
+        });
+
+        cache.invalidate(1L);
+        cache.get(1L, () -> {
+            calls.incrementAndGet();
+            return VALUE;
+        });
+        cache.get(2L, () -> {
+            calls.incrementAndGet();
+            return VALUE;
+        });
+
+        assertEquals(3, calls.get());
+    }
+
+    @Test
+    void invalidateAllClearsEveryEntry() {
+        newCache(true);
+        AtomicInteger calls = new AtomicInteger();
+        cache.get(1L, () -> {
+            calls.incrementAndGet();
+            return VALUE;
+        });
+        cache.get(2L, () -> {
+            calls.incrementAndGet();
+            return VALUE;
+        });
+
+        cache.invalidateAll();
+        cache.get(1L, () -> {
+            calls.incrementAndGet();
+            return VALUE;
+        });
+        cache.get(2L, () -> {
+            calls.incrementAndGet();
+            return VALUE;
+        });
+
+        assertEquals(4, calls.get());
+    }
+
     private static final class FakeTicker implements Ticker {
 
         private long nanos;
