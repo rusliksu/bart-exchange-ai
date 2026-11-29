@@ -12,12 +12,12 @@ import com.example.bartexchangeai.repository.OfferRepository;
 import com.example.bartexchangeai.repository.ReviewRepository;
 import com.example.bartexchangeai.repository.UserRepository;
 import com.example.bartexchangeai.service.RecommendationService;
+import com.example.bartexchangeai.service.cache.RecommendationCache;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,6 +40,7 @@ public class RecommendationServiceImpl implements RecommendationService {
     private final OfferRepository offerRepository;
     private final ExchangeRepository exchangeRepository;
     private final ReviewRepository reviewRepository;
+    private final RecommendationCache recommendationCache;
 
     @Value("${app.recommendation.max-results:5}")
     private int maxResults;
@@ -48,8 +49,11 @@ public class RecommendationServiceImpl implements RecommendationService {
     private int maxCandidates;
 
     @Override
-    @Cacheable(value = "recommendations", key = "#userId")
     public List<RecommendationDto> getRecommendationsForUser(Long userId) {
+        return recommendationCache.get(userId, () -> loadRecommendations(userId));
+    }
+
+    private List<RecommendationDto> loadRecommendations(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User", userId));
 

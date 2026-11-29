@@ -18,18 +18,18 @@
 
 **Purpose**: свойства и типизированная конфигурация
 
-- [ ] T001 [P] Добавить в `src/main/resources/application.properties` свойства `app.recommendation.cache.enabled=true`, `app.recommendation.cache.ttl=10m`, `app.recommendation.cache.empty-ttl=2m`, `app.recommendation.cache.max-size=1000` (data-model.md: app.recommendation.cache.*)
-- [ ] T002 [P] Создать `src/main/java/com/example/bartexchangeai/config/RecommendationCacheProperties.java` — `@ConfigurationProperties(prefix = "app.recommendation.cache")`, поля `enabled`, `ttl`, `emptyTtl`, `maxSize`; валидация: `ttl > 0`, `0 < emptyTtl <= ttl`, `maxSize > 0` (data-model.md: CacheEntry.empty, политика хранения)
+- [x] T001 [P] Добавить в `src/main/resources/application.properties` свойства `app.recommendation.cache.enabled=true`, `app.recommendation.cache.ttl=10m`, `app.recommendation.cache.empty-ttl=2m`, `app.recommendation.cache.max-size=1000` (data-model.md: app.recommendation.cache.*)
+- [x] T002 [P] Создать `src/main/java/com/example/bartexchangeai/config/RecommendationCacheProperties.java` — `@ConfigurationProperties(prefix = "app.recommendation.cache")`, поля `enabled`, `ttl`, `emptyTtl`, `maxSize`; валидация: `ttl > 0`, `0 < emptyTtl <= ttl`, `maxSize > 0` (data-model.md: CacheEntry.empty, политика хранения)
 
 ## Phase 2: Foundational (Blocking Prerequisites)
 
 **Purpose**: сам компонент кэша, без него истории не проверить
 
-- [ ] T003 Создать падающий тест `src/test/java/com/example/bartexchangeai/cache/RecommendationCacheTest.java`: попадание не вызывает loader, промах вызывает ровно один раз, `enabled=false` — pass-through (contracts/recommendation-cache.md)
-- [ ] T004 Реализовать `src/main/java/com/example/bartexchangeai/service/cache/RecommendationCache.java`: `get(userId, loader)` через `Cache.get`, `invalidate(userId)`, `invalidateAll()`, `stats()` (data-model.md: CacheKey, CacheEntry)
-- [ ] T005 Реализовать кастомный `Expiry` в `RecommendationCache.java`: непустой результат — `ttl`, пустой — `emptyTtl` (FR-005, FR-010)
-- [ ] T006 Тест TTL на управляемых часах: полный ответ живёт 10 минут, пустой — 2 минуты
-- [ ] T007 Создать `src/main/java/com/example/bartexchangeai/config/RecommendationCacheConfig.java`: бин Caffeine с `maximumSize(maxSize)`, `recordStats()`, `CaffeineCacheMetrics.monitor(registry, cache, "recommendations-ai")`
+- [x] T003 Создать падающий тест `src/test/java/com/example/bartexchangeai/cache/RecommendationCacheTest.java`: попадание не вызывает loader, промах вызывает ровно один раз, `enabled=false` — pass-through (contracts/recommendation-cache.md)
+- [x] T004 Реализовать `src/main/java/com/example/bartexchangeai/service/cache/RecommendationCache.java`: `get(userId, loader)` через `Cache.get`, `invalidate(userId)`, `invalidateAll()`, `stats()` (data-model.md: CacheKey, CacheEntry)
+- [x] T005 Реализовать кастомный `Expiry` в `RecommendationCache.java`: непустой результат — `ttl`, пустой — `emptyTtl` (FR-005, FR-010)
+- [x] T006 Тест TTL на управляемых часах: полный ответ живёт 10 минут, пустой — 2 минуты
+- [x] T007 Создать `src/main/java/com/example/bartexchangeai/config/RecommendationCacheConfig.java`: бин Caffeine с `maximumSize(maxSize)`, `recordStats()`, `CaffeineCacheMetrics.monitor(registry, cache, "recommendations-ai")`
 
 **Checkpoint**: компонент кэша покрыт тестами и умеет включаться/выключаться.
 
@@ -39,10 +39,10 @@
 
 **Independent Test**: два вызова `getRecommendationsForUser` подряд → мок `ChatClient` вызван один раз.
 
-- [ ] T008 [P] [US1] Падающий тест `src/test/java/com/example/bartexchangeai/service/RecommendationServiceCacheTest.java`: два вызова подряд → `chatClient.prompt()` ровно один раз, ответы идентичны
-- [ ] T009 [US1] Убрать `@Cacheable` из `RecommendationServiceImpl` и делегировать загрузку в `RecommendationCache` (FR-001, FR-002)
-- [ ] T010 [US1] Тест: ошибка модели не кэшируется — второй вызов снова обращается к модели, исключение оборачивается в `InvalidOperationException` как раньше (FR-004, FR-012)
-- [ ] T011 [US1] Прогнать `./gradlew test` — зелёный; старые тесты рекомендаций не сломаны
+- [x] T008 [P] [US1] Падающий тест `src/test/java/com/example/bartexchangeai/service/RecommendationServiceCacheTest.java`: два вызова подряд → `chatClient.prompt()` ровно один раз, ответы идентичны
+- [x] T009 [US1] Убрать `@Cacheable` из `RecommendationServiceImpl` и делегировать загрузку в `RecommendationCache` (FR-001, FR-002)
+- [x] T010 [US1] Тест: ошибка модели не кэшируется — второй вызов снова обращается к модели, исключение оборачивается в `InvalidOperationException` как раньше (FR-004, FR-012)
+- [x] T011 [US1] Прогнать `./gradlew test` — зелёный; старые тесты рекомендаций не сломаны
 
 **Checkpoint**: MVP готов — кэш работает, модель вызывается один раз на ключ.
 
