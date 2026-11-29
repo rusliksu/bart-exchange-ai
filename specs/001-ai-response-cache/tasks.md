@@ -88,7 +88,7 @@
 
 - [x] T026 [P] Убедиться, что `@Cacheable(value = "dashboard_stats")` и `spring.cache.caffeine.spec` не конфликтуют с новым компонентом; при необходимости оставить их как есть и зафиксировать в README
 - [x] T027 [P] Прогнать `./gradlew build` и `./gradlew dependencyCheckAnalyze` — оба зелёные, без новых подавлений
-- [ ] T028 Пройти 4 сценария из `quickstart.md` на dev-профиле и записать результат в PR
+- [x] T028 Пройти 4 сценария из `quickstart.md` на dev-профиле и записать результат в PR
 
 ## Dependencies
 
