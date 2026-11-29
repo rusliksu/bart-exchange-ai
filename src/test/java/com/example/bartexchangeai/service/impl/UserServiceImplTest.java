@@ -5,6 +5,7 @@ import com.example.bartexchangeai.exception.DuplicateResourceException;
 import com.example.bartexchangeai.exception.ResourceNotFoundException;
 import com.example.bartexchangeai.mapper.UserMapper;
 import com.example.bartexchangeai.model.user.User;
+import com.example.bartexchangeai.service.cache.RecommendationCache;
 import com.example.bartexchangeai.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,6 +26,9 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class UserServiceImplTest {
+
+    @Mock
+    private RecommendationCache recommendationCache;
 
     @Mock
     private UserRepository userRepository;

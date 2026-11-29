@@ -6,6 +6,7 @@ import com.example.bartexchangeai.exception.ResourceNotFoundException;
 import com.example.bartexchangeai.mapper.ReviewMapper;
 import com.example.bartexchangeai.model.user.Review;
 import com.example.bartexchangeai.repository.ReviewRepository;
+import com.example.bartexchangeai.service.cache.RecommendationCache;
 import com.example.bartexchangeai.service.ReviewService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,6 +23,7 @@ public class ReviewServiceImpl implements ReviewService {
 
     private final ReviewRepository reviewRepository;
     private final ReviewMapper reviewMapper;
+    private final RecommendationCache recommendationCache;
 
     @Override
     public Page<ReviewDto> findAll(Pageable pageable) {
@@ -66,7 +68,9 @@ public class ReviewServiceImpl implements ReviewService {
         Review review = reviewMapper.toEntity(reviewDto);
         Review saved = reviewRepository.save(review);
         log.info("Review created: id={}, reviewer={}, rating={}", saved.getId(), reviewDto.getReviewerId(), reviewDto.getRating());
-        return reviewMapper.toDto(saved);
+        ReviewDto created = reviewMapper.toDto(saved);
+        recommendationCache.invalidateAll();
+        return created;
     }
 
     @Override
@@ -77,7 +81,9 @@ public class ReviewServiceImpl implements ReviewService {
         review.setRating(reviewDto.getRating());
         review.setComment(reviewDto.getComment());
         log.info("Review updated: id={}, rating={}", id, reviewDto.getRating());
-        return reviewMapper.toDto(reviewRepository.save(review));
+        ReviewDto result = reviewMapper.toDto(reviewRepository.save(review));
+        recommendationCache.invalidateAll();
+        return result;
     }
 
     @Override

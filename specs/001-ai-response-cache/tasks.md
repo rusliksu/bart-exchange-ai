@@ -52,13 +52,13 @@
 
 **Independent Test**: изменить профиль через сервис → следующий запрос идёт в модель.
 
-- [ ] T012 [P] [US2] Тест `src/test/java/com/example/bartexchangeai/cache/RecommendationCacheInvalidationTest.java`: `invalidate(userId)` сбрасывает только свой ключ, `invalidateAll()` — все
-- [ ] T013 [P] [US2] `UserServiceImpl.update` → `invalidate(userId)` после сохранения (FR-003)
-- [ ] T014 [P] [US2] `OfferServiceImpl.create` и `update` → `invalidateAll()` (FR-003)
-- [ ] T015 [P] [US2] `ExchangeServiceImpl.create`, `updateStatus`, `complete`, `cancel` → `invalidateAll()` (FR-003)
-- [ ] T016 [P] [US2] `ReviewServiceImpl.create` и `update` → `invalidateAll()` (FR-003)
-- [ ] T017 [US2] Тест инвалидации из сервисов: Mockito `verify` на вызов кэша в каждой из четырёх точек, после инвалидации запрос — промах
-- [ ] T018 [US2] Логирование инвалидаций без персональных данных: событие, причина, количество записей (FR-011) + тест на отсутствие имени пользователя в сообщении
+- [x] T012 [P] [US2] Тест `src/test/java/com/example/bartexchangeai/cache/RecommendationCacheInvalidationTest.java`: `invalidate(userId)` сбрасывает только свой ключ, `invalidateAll()` — все
+- [x] T013 [P] [US2] `UserServiceImpl.update` → `invalidate(userId)` после сохранения (FR-003)
+- [x] T014 [P] [US2] `OfferServiceImpl.create` и `update` → `invalidateAll()` (FR-003)
+- [x] T015 [P] [US2] `ExchangeServiceImpl.create`, `updateStatus`, `complete`, `cancel` → `invalidateAll()` (FR-003)
+- [x] T016 [P] [US2] `ReviewServiceImpl.create` и `update` → `invalidateAll()` (FR-003)
+- [x] T017 [US2] Тест инвалидации из сервисов: Mockito `verify` на вызов кэша в каждой из четырёх точек, после инвалидации запрос — промах
+- [x] T018 [US2] Логирование инвалидаций без персональных данных: событие, причина, количество записей (FR-011) + тест на отсутствие имени пользователя в сообщении
 
 **Checkpoint**: данные меняются — кэш не отдаёт старое.
 

@@ -7,8 +7,11 @@ import com.example.bartexchangeai.model.offer.Category;
 import com.example.bartexchangeai.model.offer.Offer;
 import com.example.bartexchangeai.model.offer.OfferStatus;
 import com.example.bartexchangeai.model.user.User;
+import com.example.bartexchangeai.service.cache.RecommendationCache;
 import com.example.bartexchangeai.repository.CategoryRepository;
+import com.example.bartexchangeai.service.cache.RecommendationCache;
 import com.example.bartexchangeai.repository.OfferRepository;
+import com.example.bartexchangeai.service.cache.RecommendationCache;
 import com.example.bartexchangeai.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,6 +32,9 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class OfferServiceImplTest {
+
+    @Mock
+    private RecommendationCache recommendationCache;
 
     @Mock
     private OfferRepository offerRepository;
