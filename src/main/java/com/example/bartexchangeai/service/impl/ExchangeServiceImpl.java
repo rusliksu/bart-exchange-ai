@@ -10,6 +10,7 @@ import com.example.bartexchangeai.model.offer.Offer;
 import com.example.bartexchangeai.model.offer.OfferStatus;
 import com.example.bartexchangeai.repository.ExchangeRepository;
 import com.example.bartexchangeai.repository.OfferRepository;
+import com.example.bartexchangeai.service.cache.RecommendationCache;
 import com.example.bartexchangeai.repository.UserRepository;
 import com.example.bartexchangeai.service.ExchangeService;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +32,7 @@ public class ExchangeServiceImpl implements ExchangeService {
     private final UserRepository userRepository;
     private final OfferRepository offerRepository;
     private final ExchangeMapper exchangeMapper;
+    private final RecommendationCache recommendationCache;
 
     @Override
     public Page<ExchangeDto> findAll(Pageable pageable) {
@@ -89,7 +91,9 @@ public class ExchangeServiceImpl implements ExchangeService {
         Exchange saved = exchangeRepository.save(exchange);
         log.info("Exchange created: id={}, initiator={}, participant={}, offer={}",
                 saved.getId(), exchangeDto.getInitiatorId(), exchangeDto.getParticipantId(), exchangeDto.getOfferId());
-        return exchangeMapper.toDto(saved);
+        ExchangeDto created = exchangeMapper.toDto(saved);
+        recommendationCache.invalidateAll();
+        return created;
     }
 
     @Override
@@ -99,7 +103,9 @@ public class ExchangeServiceImpl implements ExchangeService {
                 .orElseThrow(() -> new ResourceNotFoundException("Exchange", id));
         exchange.setStatus(status);
         log.info("Exchange status updated: id={}, status={}", id, status);
-        return exchangeMapper.toDto(exchangeRepository.save(exchange));
+        ExchangeDto result = exchangeMapper.toDto(exchangeRepository.save(exchange));
+        recommendationCache.invalidateAll();
+        return result;
     }
 
     @Override
@@ -112,7 +118,9 @@ public class ExchangeServiceImpl implements ExchangeService {
         }
         exchange.setStatus(ExchangeStatus.COMPLETED);
         log.info("Exchange completed: id={}", id);
-        return exchangeMapper.toDto(exchangeRepository.save(exchange));
+        ExchangeDto result = exchangeMapper.toDto(exchangeRepository.save(exchange));
+        recommendationCache.invalidateAll();
+        return result;
     }
 
     @Override
@@ -125,7 +133,9 @@ public class ExchangeServiceImpl implements ExchangeService {
         }
         exchange.setStatus(ExchangeStatus.CANCELLED);
         log.info("Exchange cancelled: id={}", id);
-        return exchangeMapper.toDto(exchangeRepository.save(exchange));
+        ExchangeDto result = exchangeMapper.toDto(exchangeRepository.save(exchange));
+        recommendationCache.invalidateAll();
+        return result;
     }
 
     @Override

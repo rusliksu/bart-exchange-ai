@@ -8,6 +8,7 @@ import com.example.bartexchangeai.model.offer.OfferStatus;
 import com.example.bartexchangeai.repository.CategoryRepository;
 import com.example.bartexchangeai.repository.OfferRepository;
 import com.example.bartexchangeai.repository.UserRepository;
+import com.example.bartexchangeai.service.cache.RecommendationCache;
 import com.example.bartexchangeai.service.OfferService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,6 +27,7 @@ public class OfferServiceImpl implements OfferService {
     private final UserRepository userRepository;
     private final CategoryRepository categoryRepository;
     private final OfferMapper offerMapper;
+    private final RecommendationCache recommendationCache;
 
     @Override
     public Page<OfferDto> findAll(Pageable pageable) {
@@ -76,7 +78,9 @@ public class OfferServiceImpl implements OfferService {
         Offer offer = offerMapper.toEntity(offerDto);
         Offer saved = offerRepository.save(offer);
         log.info("Offer created: id={}, title={}", saved.getId(), saved.getTitle());
-        return offerMapper.toDto(saved);
+        OfferDto result = offerMapper.toDto(saved);
+        recommendationCache.invalidateAll();
+        return result;
     }
 
     @Override
@@ -92,7 +96,9 @@ public class OfferServiceImpl implements OfferService {
                     .ifPresent(offer::setCategory);
         }
         log.info("Offer updated: id={}", id);
-        return offerMapper.toDto(offerRepository.save(offer));
+        OfferDto result = offerMapper.toDto(offerRepository.save(offer));
+        recommendationCache.invalidateAll();
+        return result;
     }
 
     @Override

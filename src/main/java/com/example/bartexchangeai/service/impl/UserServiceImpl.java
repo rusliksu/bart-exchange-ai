@@ -6,6 +6,7 @@ import com.example.bartexchangeai.exception.ResourceNotFoundException;
 import com.example.bartexchangeai.mapper.UserMapper;
 import com.example.bartexchangeai.model.user.User;
 import com.example.bartexchangeai.repository.UserRepository;
+import com.example.bartexchangeai.service.cache.RecommendationCache;
 import com.example.bartexchangeai.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,6 +23,7 @@ public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
     private final UserMapper userMapper;
+    private final RecommendationCache recommendationCache;
 
     @Override
     public Page<UserDto> findAll(Pageable pageable) {
@@ -81,7 +83,9 @@ public class UserServiceImpl implements UserService {
         user.setEmail(userDto.getEmail());
         // rating обновляется только через отзывы, не через API
         log.info("User updated: id={}", id);
-        return userMapper.toDto(userRepository.save(user));
+        UserDto result = userMapper.toDto(userRepository.save(user));
+        recommendationCache.invalidate(id);
+        return result;
     }
 
     @Override
