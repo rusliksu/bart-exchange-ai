@@ -13,6 +13,7 @@ import com.example.bartexchangeai.repository.ExchangeRepository;
 import com.example.bartexchangeai.repository.OfferRepository;
 import com.example.bartexchangeai.repository.ReviewRepository;
 import com.example.bartexchangeai.repository.UserRepository;
+import com.example.bartexchangeai.service.cache.RecommendationCache;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -51,6 +52,9 @@ class RecommendationServiceImplTest {
     private ReviewRepository reviewRepository;
 
     @Mock
+    private RecommendationCache recommendationCache;
+
+    @Mock
     private ChatClient.ChatClientRequestSpec requestSpec;
 
     @Mock
@@ -60,7 +64,12 @@ class RecommendationServiceImplTest {
     private RecommendationServiceImpl recommendationService;
 
     @BeforeEach
+    @SuppressWarnings("unchecked")
     void setUp() {
+        lenient().when(recommendationCache.get(anyLong(), any())).thenAnswer(invocation -> {
+            java.util.function.Supplier<List<RecommendationDto>> supplier = invocation.getArgument(1);
+            return supplier.get();
+        });
         ReflectionTestUtils.setField(recommendationService, "maxResults", 5);
         ReflectionTestUtils.setField(recommendationService, "maxCandidates", 50);
     }
