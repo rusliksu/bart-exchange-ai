@@ -1,50 +1,127 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# BartExchangeAI Constitution
+
+<!--
+Sync Impact Report
+- Изменение версии: (нет) → 1.0.0 — первичная ратификация
+- Изменённые принципы: заложены пять принципов (слои и контракты, безопасность и
+  зависимости, тест-first, миграции схемы, простота портфолио-проекта)
+- Добавленные разделы: Core Principles, Additional Constraints, Development Workflow,
+  Governance
+- Удалённые разделы: нет
+- Проверенные шаблоны: plan-template.md, spec-template.md, tasks-template.md —
+  соответствуют конституции, правок не требуют
+- Отложенные пункты: нет
+-->
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Слои и контракты вместо импровизации
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+Каждый эндпоинт проходит один и тот же путь: DTO с `@Valid` → MapStruct-маппер →
+сервис → контроллер. Контроллер отвечает только за HTTP, валидацию DTO и коды ответов;
+бизнес-логики в нём быть не может. Наружу отдаются только DTO, сущности JPA — никогда.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+- Списки отдаются исключительно через `Pageable`; лимиты в `application.properties`
+  (default 20, max 50) не поднимаются без обоснованной причины.
+- Права проверяет `AuthorizationService`; чужой объект даёт 403 или 404, но не 200.
+- Ошибки идут через `GlobalExceptionHandler` в едином формате; стектрейсы и внутренние
+  сообщения в ответ не попадают.
+- Ручное копирование полей в сервисе вместо маппера запрещено.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### II. Безопасность и зависимости — гейт, а не пожелание
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+`JwtAuthenticationFilter` не отключается, `permitAll` на новые пути не добавляется
+«чтобы заработало». Секреты (`JWT_SECRET`, `OPENAI_API_KEY`, `DB_PASSWORD`) читаются
+только из окружения: их нельзя вписывать в `application*.properties`, логировать или
+выводить в отчётах.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+- `./gradlew dependencyCheckAnalyze` остаётся обязательным: сборка падает при CVSS ≥ 9,
+  порог не поднимается и задача не отключается.
+- `dependency-check-suppressions.xml` расширяется только после разбора достижимости:
+  каждое подавление — отдельный `<suppress>` с CVE, обоснованием в `<notes>` и датой
+  `until`.
+- Версии, закреплённые в `build.gradle`, не откатываются: tomcat, jackson, postgresql,
+  commons-lang3, log4j закрывают конкретные CVE. Spring Framework держится на 6.2.19,
+  Spring Boot — на 3.5.x: переходы на Spring 7 / Boot 4 не делаются «заодно».
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### III. Тест-first на любое изменение поведения (NON-NEGOTIABLE)
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+Сначала падающий тест, который описывает желаемое поведение, затем минимальный фикс,
+затем рефакторинг. Тест, написанный после кода «чтобы покрытие было», не считается
+выполнением принципа.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+- Стек — JUnit 5 + Mockito + `spring-security-test`; контроллерные, сервисные,
+  интеграционные и smoke-тесты контекста остаются зелёными.
+- Тесты не ходят в реальный OpenAI: вызовы Spring AI мокаются, платный API не дёргается.
+- `./gradlew build` (компиляция + все тесты) — обязательное условие «готово»; CI гоняет
+  ту же команду.
+- Долгий холодный прогон (около 7 минут) не повод считать сборку зависшей или глушить
+  тесты.
+
+### IV. Схема базы меняется только миграцией
+
+Изменение сущности и миграция Liquibase — всегда пара в одном изменении: сущность без
+changelog валит прод на `ddl-auto=validate`.
+
+- Новая схема добавляется файлом `db/changelog/NNN-*.yaml` плюс `include` в
+  `db.changelog-master.yaml`; файлы `001–010` не редактируются.
+- dev живёт на H2 (`create-drop`, Liquibase выключен), prod — на PostgreSQL
+  (`validate`, Liquibase включён); расхождение между ними считается дефектом.
+- Менял схему — подними прод-профиль через `docker compose up -d` и убедись, что
+  Liquibase и `validate` проходят.
+
+### V. Простота портфолио-проекта
+
+Проект демонстрирует инженерный вкус, а не корпоративную платформу. Enterprise-
+инфраструктура (очереди, service mesh, многосервисные схемы) не добавляется без прямой
+просьбы.
+
+- Кэш Caffeine (10 минут) допустим только с инвалидацией при изменении данных, которые
+  он держит.
+- Версии и зависимости фиксируются явно, а не «по последней».
+- Пакеты и файлы не переименовываются ради чистоты; рефакторинг должен иметь
+  поведенческую причину.
+
+## Additional Constraints
+
+**Технологический стек**: Java 21, Spring Boot 3.5.16, Gradle 8.8, пакет
+`com.example.bartexchangeai`. H2 для dev, PostgreSQL для prod, Thymeleaf-дашборд только
+для серверных страниц.
+
+**Команды**: `./gradlew build`, `./gradlew test`, `./gradlew dependencyCheckAnalyze`,
+`./gradlew bootRun --args='--spring.profiles.active=dev'`, `docker compose up -d`.
+После правки подавлений или конфигурации скана `dependencyCheckAnalyze` запускается
+с `--rerun-tasks`, иначе Gradle отдаёт `UP-TO-DATE` и ложно зелёный результат.
+
+**Окружение**: прод-профиль требует `DB_PASSWORD` и `JWT_SECRET`. В PowerShell не
+используется редирект `> nul`: `cmd` уводит его в устройство NUL, а PowerShell создаёт
+в каталоге проект файл `nul`. Пишем `> $null` или `2>&1 | Out-Null`.
+
+## Development Workflow
+
+1. Нетривиальная фича проходит через Spec Kit: `/speckit-specify` → `/speckit-plan` →
+   `/speckit-tasks` → `/speckit-implement`. Мелкая правка (опечатка, версия зависимости,
+   тест) идёт напрямую.
+2. Работа ведётся в отдельной ветке и сливается через pull request; прямых коммитов в
+   `main` нет.
+3. В плане фиксируется проверка соответствия конституции; отклонения оформляются в
+   Complexity Tracking с обоснованием.
+4. Перед «готово»: `./gradlew build` зелёный, при изменении схемы — прод-профиль с
+   Liquibase и `validate`, а всё непроверенное называется прямо.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+Конституция выше ad-hoc предпочтений и внутренних договорённостей; `AGENTS.md`
+содержит операционные детали и не может ей противоречить.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+- Поправки вносятся pull request-ом с описанием причины и версией по SemVer:
+  MAJOR — удаление или переопределение принципа, MINOR — новый принцип или раздел,
+  PATCH — уточнение формулировок.
+- Каждый PR проверяется на соответствие принципам; нарушение фиксируется в ревью, а не
+  замалчивается.
+- Сложность, нарушающая принцип V, требует обоснования в плане; отсутствие обоснования —
+  основание отклонить изменение.
+- Пересмотр конституции выполняется при смене стека (например, Spring Boot 4) или после
+  крупного инцидента, показавшего пробел в правилах.
+
+**Version**: 1.0.0 | **Ratified**: 2026-11-29 | **Last Amended**: 2026-11-29
