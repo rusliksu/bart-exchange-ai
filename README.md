@@ -116,6 +116,19 @@ GET requests for the public catalog are available without authentication. Mutati
 
 The repository currently contains 19 test classes and more than 140 JUnit test methods covering services, controllers, security, and the recommendation integration path. GitHub Actions runs the build and tests on Java 21, publishes the test report and JAR artifact, builds the main-branch Docker image, and runs OWASP Dependency Check.
 
+## Recommendation cache
+
+AI recommendations are cached in-process with Caffeine:
+
+| Property | Default | Meaning |
+| --- | --- | --- |
+| `app.recommendation.cache.enabled` | `true` | Turns the cache off (pass-through) without code changes |
+| `app.recommendation.cache.ttl` | `10m` | Lifetime of a non-empty answer |
+| `app.recommendation.cache.empty-ttl` | `2m` | Lifetime of an empty answer |
+| `app.recommendation.cache.max-size` | `1000` | Maximum number of cached users |
+
+The cache is invalidated on profile updates (that user only) and on offer, exchange, and review changes (all users, because the candidate pool and ratings change). Model errors are never cached. Metrics are exposed as `cache.gets`, `cache.evictions`, and `cache.size` with tag `cache=recommendations-ai`.
+
 ## Project layout
 
 ```text

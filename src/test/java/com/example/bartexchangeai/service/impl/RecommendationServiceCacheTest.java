@@ -28,6 +28,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -113,6 +114,21 @@ class RecommendationServiceCacheTest {
 
         assertEquals(expected, second);
         verify(chatClient, times(2)).prompt();
+    }
+
+    @Test
+    void emptyPoolIsCachedForShortTtl() {
+        User user = createUser(1L, "alice");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(offerRepository.findByUserId(1L)).thenReturn(Collections.emptyList());
+        when(exchangeRepository.findByUserId(1L)).thenReturn(Collections.emptyList());
+        when(reviewRepository.findAverageRatingByReviewedUserId(1L)).thenReturn(null);
+        when(offerRepository.findByStatus(OfferStatus.ACTIVE)).thenReturn(Collections.emptyList());
+
+        assertTrue(service.getRecommendationsForUser(1L).isEmpty());
+        assertTrue(service.getRecommendationsForUser(1L).isEmpty());
+
+        verify(userRepository, times(1)).findById(1L);
     }
 
     private void stubCandidateData() {
