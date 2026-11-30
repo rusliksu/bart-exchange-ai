@@ -2,6 +2,7 @@ package com.example.bartexchangeai.service.impl;
 
 import com.example.bartexchangeai.dto.recommendation.CategoryQualityDto;
 import com.example.bartexchangeai.dto.recommendation.WeeklyQualityDto;
+import com.example.bartexchangeai.dto.recommendation.QualityCardDto;
 import com.example.bartexchangeai.dto.recommendation.QualitySummaryDto;
 import com.example.bartexchangeai.dto.recommendation.RecommendationFeedbackDto;
 import com.example.bartexchangeai.exception.InvalidOperationException;
@@ -37,6 +38,9 @@ public class RecommendationFeedbackServiceImpl implements RecommendationFeedback
 
     private static final int DEFAULT_WINDOW_DAYS = 30;
     private static final int DEFAULT_WEEKLY_WINDOW_DAYS = 84;
+    private static final int QUALITY_CARD_DAYS = 28;
+    private static final int QUALITY_CARD_WEEKS = 4;
+    private static final int QUALITY_CARD_CATEGORIES = 5;
 
     private final RecommendationFeedbackRepository feedbackRepository;
     private final UserRepository userRepository;
@@ -127,6 +131,31 @@ public class RecommendationFeedbackServiceImpl implements RecommendationFeedback
             result.add(new WeeklyQualityDto(weekStart, weekStart.plusDays(6), total, useful, ratio));
         });
         return result;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public QualityCardDto qualityCard(LocalDate from, LocalDate to) {
+        LocalDate end = to != null ? to : LocalDate.now();
+        LocalDate start = from != null ? from : end.minusDays(QUALITY_CARD_DAYS - 1L);
+        try {
+            QualitySummaryDto summary = summary(start, end);
+            List<WeeklyQualityDto> weeks = weeklySummary(start, end);
+            List<CategoryQualityDto> categories = categorySummary(start, end);
+
+            List<WeeklyQualityDto> lastWeeks = weeks.size() > QUALITY_CARD_WEEKS
+                    ? new ArrayList<>(weeks.subList(weeks.size() - QUALITY_CARD_WEEKS, weeks.size()))
+                    : weeks;
+            List<CategoryQualityDto> topCategories = categories.size() > QUALITY_CARD_CATEGORIES
+                    ? new ArrayList<>(categories.subList(0, QUALITY_CARD_CATEGORIES))
+                    : categories;
+
+            return new QualityCardDto(summary.getTotal(), summary.getUseful(), summary.getRatio(),
+                    lastWeeks, topCategories, summary.getTotal() == 0L, true);
+        } catch (RuntimeException ex) {
+            log.warn("Не удалось собрать карточку качества: {}", ex.getMessage());
+            return new QualityCardDto(0L, 0L, 0.0, List.of(), List.of(), false, false);
+        }
     }
 
     private Period resolvePeriod(LocalDate from, LocalDate to, int defaultDays) {

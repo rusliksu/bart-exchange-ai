@@ -107,6 +107,13 @@ Configuration is intentionally bounded:
 
 GET requests for the public catalog are available without authentication. Mutating operations and private domain operations require a JWT.
 
+## Web interface
+
+Server-rendered pages live under `/web` (`/web/users`, `/web/offers`, `/web/exchanges`, and others).
+The dashboard at `/web` shows a **quality card** for administrators: usefulness rate, the last
+four weeks and the five categories with the worst quality. The card is rendered only for users
+with the `ADMIN` role — for everyone else neither the markup nor the numbers reach the page.
+
 ## Quality gates
 
 ```bash
@@ -115,7 +122,7 @@ GET requests for the public catalog are available without authentication. Mutati
 ./gradlew dependencyCheckAnalyze
 ```
 
-The repository currently contains 19 test classes and more than 140 JUnit test methods covering services, controllers, security, and the recommendation integration path. GitHub Actions runs the build and tests on Java 21, publishes the test report and JAR artifact, builds the main-branch Docker image, and runs OWASP Dependency Check.
+The repository currently contains 38 test classes and 210 JUnit test methods covering services, controllers, security, the recommendation integration path, and the admin quality dashboard. GitHub Actions runs the build and tests on Java 21, publishes the test report and JAR artifact, builds the main-branch Docker image, and runs OWASP Dependency Check.
 
 ## Recommendation cache
 
