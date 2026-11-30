@@ -126,7 +126,7 @@ access, and an `Authorization` header does not authenticate web pages.
 ./gradlew dependencyCheckAnalyze
 ```
 
-The repository currently contains 43 test classes and 228 JUnit test methods covering services, controllers, security, the recommendation integration path, and the admin quality dashboard. GitHub Actions runs the build and tests on Java 21, publishes the test report and JAR artifact, builds the main-branch Docker image, and runs OWASP Dependency Check.
+The repository currently contains 43 test classes and 229 JUnit test methods covering services, controllers, security, the recommendation integration path, and the admin quality dashboard. GitHub Actions runs the build and tests on Java 21, publishes the test report and JAR artifact, builds the main-branch Docker image, and runs OWASP Dependency Check.
 
 ## Recommendation cache
 

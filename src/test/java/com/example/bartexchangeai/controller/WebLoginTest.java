@@ -132,6 +132,15 @@ class WebLoginTest {
     }
 
     @Test
+    void logoutWithoutCsrfIsRejected() throws Exception {
+        createUser("login-logout-csrf", Role.ADMIN);
+        MockHttpSession session = login("login-logout-csrf", PASSWORD);
+
+        mockMvc.perform(post("/web/logout").session(session))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void logoutEndsSessionAndHidesCard() throws Exception {
         createUser("login-logout", Role.ADMIN);
         MockHttpSession session = login("login-logout", PASSWORD);
