@@ -96,7 +96,7 @@ class WebControllerQualityCardTest {
     }
 
     private String getWeb() throws Exception {
-        return mockMvc.perform(get("/web"))
+        return mockMvc.perform(get("/web").locale(java.util.Locale.ENGLISH))
                 .andExpect(status().isOk())
                 .andReturn()
                 .getResponse()
