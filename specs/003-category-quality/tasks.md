@@ -58,7 +58,7 @@
 
 ## Phase 7: Polish & Cross-Cutting
 
-- [x] T012 [P] Замер `perf/CategoryQualityPerformanceTest.java`: 10 000 оценок через `JdbcTemplate` batch insert, 20 замеров агрегата, печать p50/p95/p99, строгий порог 150 мс под `SC003_STRICT=true` (SC-003, research.md R5). Если p95 > 150 мс — зафиксировать в PR и предложить миграцию `012` с индексом отдельным PR
+- [x] T012 [P] Замер `perf/CategoryQualityPerformanceTest.java`: 100 пользователей × 100 офферов = 10 000 оценок через репозитории, 3 прогрева и 20 замеров агрегата, печать p50/p95/p99, строгий порог 150 мс под `SC003_STRICT=true` (SC-003, research.md R5). Результат: p50 1.59 мс, p95 2.80 мс, p99 4.03 мс — индекс `offers.category_id` не нужен, миграция `012` не требуется
 - [x] T013 [P] Обновить `README.md`: строка эндпоинта в API surface
 - [x] T014 [P] Прогнать `./gradlew build` и `./gradlew dependencyCheckAnalyze --rerun-tasks` — оба зелёные
 - [x] T015 Пройти сценарии `quickstart.md` — покрыто автотестами T007–T011; отметить в PR, что ручной прогон не нужен

@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -94,6 +95,11 @@ class CategoryQualityPerformanceTest {
         feedbackRepository.saveAll(votes);
 
         LocalDate today = LocalDate.now();
+        List<Object[]> rows = feedbackRepository.aggregateByCategory(
+                today.atStartOfDay(), today.plusDays(1).atStartOfDay());
+        long aggregateTotal = rows.stream().mapToLong(row -> ((Number) row[2]).longValue()).sum();
+        assertEquals(votes.size(), aggregateTotal, "разрез должен покрыть все оценки");
+
         for (int i = 0; i < 3; i++) {
             feedbackRepository.aggregateByCategory(today.atStartOfDay(), today.plusDays(1).atStartOfDay());
         }

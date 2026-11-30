@@ -7,7 +7,10 @@
 1. Поднять приложение на dev-профиле: `./gradlew bootRun --args='--spring.profiles.active=dev'`.
 2. Создать двух пользователей, активные офферы в разных категориях и поставить оценки
    через `POST /api/recommendations/{offerId}/feedback` (фича 002).
-3. Выдать администратору роль `ADMIN`.
+3. Выдать пользователю роль `ADMIN`: через H2-консоль (`http://localhost:8080/h2-console`,
+   JDBC URL `jdbc:h2:mem:testdb`, пользователь `sa`) выполнить
+   `update users set role = 'ADMIN' where username = 'твой_логин';`.
+   API для выдачи роли в проекте нет — это единственный способ.
 
 ## Сценарий 1 — разрез (P1)
 
