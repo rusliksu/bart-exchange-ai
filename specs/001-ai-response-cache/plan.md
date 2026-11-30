@@ -110,7 +110,7 @@ single-flight через `Cache.get`, кастомный `Expiry`, инвали�
 
 | Требование | Где реализуется |
 |---|---|
-| FR-001, FR-002 | `RecommendationCache.get`, ключ — `CacheKey(userId)` |
+| FR-001, FR-002 | `RecommendationCache.get`, ключ — идентификатор пользователя (`Long`) |
 | FR-003 | вызовы `invalidate`/`invalidateAll` в сервисах-источниках |
 | FR-004 | ошибка модели не попадает в запись: `Cache.get` не сохраняет исключения |
 | FR-005, FR-010 | кастомный `Expiry`: 10 минут и 2 минуты для пустого результата |

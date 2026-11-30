@@ -35,7 +35,7 @@ flowchart LR
     OpenAI --> Recommendation
 ```
 
-The recommendation endpoint is `GET /api/recommendations/user/{userId}`. In production mode it gathers bounded domain context, asks the model for structured `RecommendationDto` results, limits the response to five items, and caches the result by user. In development mode the same interface is backed by a mock implementation, so the application starts without an API key.
+The recommendation endpoint is `GET /api/recommendations/user/{userId}`. In production mode it gathers bounded domain context, asks the model for structured `RecommendationDto` results, limits the response to five items, and caches the model answer per user and invalidates it on profile, offer, exchange, and review changes. In development mode the same interface is backed by a mock implementation, so the application starts without an API key.
 
 ## Quick start: development mode
 

@@ -9,7 +9,8 @@ public class RecommendationCache {
     List<RecommendationDto> get(Long userId, Supplier<List<RecommendationDto>> loader);
     void invalidate(Long userId);
     void invalidateAll();
-    Stats stats(); // hitCount, missCount, evictionCount, size
+    CacheStats stats(); // com.github.benmanes.caffeine.cache.stats.CacheStats
+    boolean enabled();
 }
 ```
 
@@ -29,8 +30,8 @@ public class RecommendationCache {
 
 - Кэш не переживает перезапуск и не разделяется между инстансами.
 - Ключ не учитывает содержимое профиля — актуальность обеспечивается инвалидацией.
-- Максимальный размер ограничен `max-size`; при переполнении вытесняются записи,
-  дольше всего не использовавшиеся (FR-006).
+- Максимальный размер ограничен `max-size`; при переполнении Caffeine вытесняет
+  записи по давности и частоте использования (встроенная политика W-TinyLFU, FR-006).
 
 ## Метрики
 
