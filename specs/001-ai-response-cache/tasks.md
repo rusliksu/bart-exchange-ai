@@ -90,6 +90,8 @@
 - [x] T027 [P] Прогнать `./gradlew build` и `./gradlew dependencyCheckAnalyze` — оба зелёные, без новых подавлений
 - [x] T028 Пройти 4 сценария из `quickstart.md` на dev-профиле и записать результат в PR
 
+- [x] T029 Замерить SC-002 на прогретом приложении и записать результат в `specs/001-ai-response-cache/perf/sc-002.md`
+
 ## Dependencies
 
 ```text
