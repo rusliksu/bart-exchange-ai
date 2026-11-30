@@ -2,6 +2,7 @@ package com.example.bartexchangeai.service.impl;
 
 import com.example.bartexchangeai.dto.recommendation.CategoryQualityDto;
 import com.example.bartexchangeai.dto.recommendation.QualitySummaryDto;
+import com.example.bartexchangeai.dto.recommendation.WeeklyQualityDto;
 import com.example.bartexchangeai.dto.recommendation.RecommendationFeedbackDto;
 import com.example.bartexchangeai.exception.InvalidOperationException;
 import com.example.bartexchangeai.exception.ResourceNotFoundException;
@@ -160,6 +161,55 @@ class RecommendationFeedbackServiceImplTest {
         LocalDate today = LocalDate.now();
         verify(feedbackRepository).aggregateByCategory(
                 today.minusDays(29).atStartOfDay(), today.plusDays(1).atStartOfDay());
+    }
+
+    @Test
+    void weeklySummaryGroupsByWeekAndSkipsEmptyWeeks() {
+        LocalDate monday = LocalDate.of(2026, 11, 2);
+        when(feedbackRepository.weeklyVotes(any(), any())).thenReturn(List.of(
+                new Object[]{monday.atTime(10, 0), true},
+                new Object[]{monday.plusDays(1).atTime(12, 0), false},
+                new Object[]{monday.plusWeeks(2).atTime(9, 0), true}));
+
+        List<WeeklyQualityDto> rows = service.weeklySummary(monday, monday.plusWeeks(2).plusDays(6));
+
+        assertEquals(2, rows.size());
+        assertEquals(monday, rows.get(0).getWeekStart());
+        assertEquals(monday.plusDays(6), rows.get(0).getWeekEnd());
+        assertEquals(2L, rows.get(0).getTotal());
+        assertEquals(1L, rows.get(0).getUseful());
+        assertEquals(0.5, rows.get(0).getRatio(), 1e-9);
+        assertEquals(monday.plusWeeks(2), rows.get(1).getWeekStart(), "неделя без оценок не появляется");
+    }
+
+    @Test
+    void weeklySummarySortsWeeksAscending() {
+        LocalDate monday = LocalDate.of(2026, 11, 2);
+        when(feedbackRepository.weeklyVotes(any(), any())).thenReturn(List.of(
+                new Object[]{monday.plusWeeks(1).atTime(9, 0), true},
+                new Object[]{monday.atTime(9, 0), true}));
+
+        List<WeeklyQualityDto> rows = service.weeklySummary(monday, monday.plusWeeks(1).plusDays(6));
+
+        assertEquals(List.of(monday, monday.plusWeeks(1)),
+                rows.stream().map(WeeklyQualityDto::getWeekStart).toList());
+    }
+
+    @Test
+    void weeklySummaryUsesTwelveWeekWindowByDefault() {
+        when(feedbackRepository.weeklyVotes(any(), any())).thenReturn(List.of());
+
+        service.weeklySummary(null, null);
+
+        LocalDate today = LocalDate.now();
+        verify(feedbackRepository).weeklyVotes(
+                today.minusDays(83).atStartOfDay(), today.plusDays(1).atStartOfDay());
+    }
+
+    @Test
+    void weeklySummaryRejectsInvertedPeriod() {
+        assertThrows(InvalidOperationException.class,
+                () -> service.weeklySummary(LocalDate.of(2026, 2, 1), LocalDate.of(2026, 1, 1)));
     }
 
     @Test

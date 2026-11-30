@@ -1,6 +1,7 @@
 package com.example.bartexchangeai.service.impl;
 
 import com.example.bartexchangeai.dto.recommendation.CategoryQualityDto;
+import com.example.bartexchangeai.dto.recommendation.WeeklyQualityDto;
 import com.example.bartexchangeai.dto.recommendation.QualitySummaryDto;
 import com.example.bartexchangeai.dto.recommendation.RecommendationFeedbackDto;
 import com.example.bartexchangeai.exception.InvalidOperationException;
@@ -20,10 +21,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.DayOfWeek;
 import java.time.LocalDateTime;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 @Service
 @RequiredArgsConstructor
@@ -31,6 +36,7 @@ import java.util.List;
 public class RecommendationFeedbackServiceImpl implements RecommendationFeedbackService {
 
     private static final int DEFAULT_WINDOW_DAYS = 30;
+    private static final int DEFAULT_WEEKLY_WINDOW_DAYS = 84;
 
     private final RecommendationFeedbackRepository feedbackRepository;
     private final UserRepository userRepository;
@@ -67,7 +73,7 @@ public class RecommendationFeedbackServiceImpl implements RecommendationFeedback
     @Override
     @Transactional(readOnly = true)
     public QualitySummaryDto summary(LocalDate from, LocalDate to) {
-        Period period = resolvePeriod(from, to);
+        Period period = resolvePeriod(from, to, DEFAULT_WINDOW_DAYS);
         List<Object[]> rows = feedbackRepository.aggregate(period.fromInclusive(), period.toExclusive());
         Object[] row = rows.isEmpty() ? null : rows.get(0);
         long total = row == null || row[0] == null ? 0L : ((Number) row[0]).longValue();
@@ -79,7 +85,7 @@ public class RecommendationFeedbackServiceImpl implements RecommendationFeedback
     @Override
     @Transactional(readOnly = true)
     public List<CategoryQualityDto> categorySummary(LocalDate from, LocalDate to) {
-        Period period = resolvePeriod(from, to);
+        Period period = resolvePeriod(from, to, DEFAULT_WINDOW_DAYS);
         List<Object[]> rows = feedbackRepository.aggregateByCategory(period.fromInclusive(), period.toExclusive());
         List<CategoryQualityDto> result = new ArrayList<>(rows.size());
         for (Object[] row : rows) {
@@ -94,9 +100,38 @@ public class RecommendationFeedbackServiceImpl implements RecommendationFeedback
         return result;
     }
 
-    private Period resolvePeriod(LocalDate from, LocalDate to) {
+    @Override
+    @Transactional(readOnly = true)
+    public List<WeeklyQualityDto> weeklySummary(LocalDate from, LocalDate to) {
+        Period period = resolvePeriod(from, to, DEFAULT_WEEKLY_WINDOW_DAYS);
+        List<Object[]> rows = feedbackRepository.weeklyVotes(period.fromInclusive(), period.toExclusive());
+
+        Map<LocalDate, long[]> byWeek = new TreeMap<>();
+        for (Object[] row : rows) {
+            LocalDateTime updatedAt = (LocalDateTime) row[0];
+            boolean useful = Boolean.TRUE.equals(row[1]);
+            LocalDate weekStart = updatedAt.toLocalDate()
+                    .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+            long[] counters = byWeek.computeIfAbsent(weekStart, key -> new long[2]);
+            counters[0]++;
+            if (useful) {
+                counters[1]++;
+            }
+        }
+
+        List<WeeklyQualityDto> result = new ArrayList<>(byWeek.size());
+        byWeek.forEach((weekStart, counters) -> {
+            long total = counters[0];
+            long useful = counters[1];
+            double ratio = total == 0L ? 0.0 : (double) useful / total;
+            result.add(new WeeklyQualityDto(weekStart, weekStart.plusDays(6), total, useful, ratio));
+        });
+        return result;
+    }
+
+    private Period resolvePeriod(LocalDate from, LocalDate to, int defaultDays) {
         LocalDate end = to != null ? to : LocalDate.now();
-        LocalDate start = from != null ? from : end.minusDays(DEFAULT_WINDOW_DAYS - 1L);
+        LocalDate start = from != null ? from : end.minusDays(defaultDays - 1L);
         if (start.isAfter(end)) {
             throw new InvalidOperationException("Начало периода позже конца: " + start + " > " + end);
         }
