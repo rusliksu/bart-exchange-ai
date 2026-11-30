@@ -1,5 +1,6 @@
 package com.example.bartexchangeai.service.impl;
 
+import com.example.bartexchangeai.dto.recommendation.CategoryQualityDto;
 import com.example.bartexchangeai.dto.recommendation.QualitySummaryDto;
 import com.example.bartexchangeai.dto.recommendation.RecommendationFeedbackDto;
 import com.example.bartexchangeai.exception.InvalidOperationException;
@@ -122,6 +123,49 @@ class RecommendationFeedbackServiceImplTest {
         assertEquals(10L, summary.getTotal());
         assertEquals(6L, summary.getUseful());
         assertEquals(0.6, summary.getRatio(), 1e-9);
+    }
+
+    @Test
+    void categorySummarySortsByTotalThenRatioThenName() {
+        when(feedbackRepository.aggregateByCategory(any(), any())).thenReturn(List.of(
+                new Object[]{1L, "Books", 10L, 9L},
+                new Object[]{2L, "Electronics", 10L, 3L},
+                new Object[]{3L, "Sport", 4L, 4L}));
+
+        List<CategoryQualityDto> rows = service.categorySummary(null, null);
+
+        assertEquals(List.of(2L, 1L, 3L), rows.stream().map(CategoryQualityDto::getCategoryId).toList());
+        assertEquals(0.3, rows.get(0).getRatio(), 1e-9);
+        assertEquals(0.9, rows.get(1).getRatio(), 1e-9);
+    }
+
+    @Test
+    void categorySummaryBreaksTiesByName() {
+        when(feedbackRepository.aggregateByCategory(any(), any())).thenReturn(List.of(
+                new Object[]{5L, "Zoo", 4L, 2L},
+                new Object[]{6L, "Auto", 4L, 2L}));
+
+        List<CategoryQualityDto> rows = service.categorySummary(null, null);
+
+        assertEquals(List.of(6L, 5L), rows.stream().map(CategoryQualityDto::getCategoryId).toList());
+    }
+
+    @Test
+    void categorySummaryUsesDefaultPeriodAndHandlesEmptyResult() {
+        when(feedbackRepository.aggregateByCategory(any(), any())).thenReturn(List.of());
+
+        List<CategoryQualityDto> rows = service.categorySummary(null, null);
+
+        assertTrue(rows.isEmpty());
+        LocalDate today = LocalDate.now();
+        verify(feedbackRepository).aggregateByCategory(
+                today.minusDays(29).atStartOfDay(), today.plusDays(1).atStartOfDay());
+    }
+
+    @Test
+    void categorySummaryRejectsInvertedPeriod() {
+        assertThrows(InvalidOperationException.class,
+                () -> service.categorySummary(LocalDate.of(2026, 2, 1), LocalDate.of(2026, 1, 1)));
     }
 
     @Test

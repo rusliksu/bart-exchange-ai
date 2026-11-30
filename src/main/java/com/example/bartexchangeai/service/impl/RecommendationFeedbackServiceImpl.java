@@ -1,5 +1,6 @@
 package com.example.bartexchangeai.service.impl;
 
+import com.example.bartexchangeai.dto.recommendation.CategoryQualityDto;
 import com.example.bartexchangeai.dto.recommendation.QualitySummaryDto;
 import com.example.bartexchangeai.dto.recommendation.RecommendationFeedbackDto;
 import com.example.bartexchangeai.exception.InvalidOperationException;
@@ -19,6 +20,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -63,17 +67,50 @@ public class RecommendationFeedbackServiceImpl implements RecommendationFeedback
     @Override
     @Transactional(readOnly = true)
     public QualitySummaryDto summary(LocalDate from, LocalDate to) {
+        Period period = resolvePeriod(from, to);
+        List<Object[]> rows = feedbackRepository.aggregate(period.fromInclusive(), period.toExclusive());
+        Object[] row = rows.isEmpty() ? null : rows.get(0);
+        long total = row == null || row[0] == null ? 0L : ((Number) row[0]).longValue();
+        long useful = row == null || row[1] == null ? 0L : ((Number) row[1]).longValue();
+        double ratio = total == 0L ? 0.0 : (double) useful / total;
+        return new QualitySummaryDto(period.from(), period.to(), total, useful, ratio);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CategoryQualityDto> categorySummary(LocalDate from, LocalDate to) {
+        Period period = resolvePeriod(from, to);
+        List<Object[]> rows = feedbackRepository.aggregateByCategory(period.fromInclusive(), period.toExclusive());
+        List<CategoryQualityDto> result = new ArrayList<>(rows.size());
+        for (Object[] row : rows) {
+            long total = row[2] == null ? 0L : ((Number) row[2]).longValue();
+            long useful = row[3] == null ? 0L : ((Number) row[3]).longValue();
+            double ratio = total == 0L ? 0.0 : (double) useful / total;
+            result.add(new CategoryQualityDto(((Number) row[0]).longValue(), (String) row[1], total, useful, ratio));
+        }
+        result.sort(Comparator.comparingLong(CategoryQualityDto::getTotal).reversed()
+                .thenComparingDouble(CategoryQualityDto::getRatio)
+                .thenComparing(CategoryQualityDto::getCategoryName));
+        return result;
+    }
+
+    private Period resolvePeriod(LocalDate from, LocalDate to) {
         LocalDate end = to != null ? to : LocalDate.now();
         LocalDate start = from != null ? from : end.minusDays(DEFAULT_WINDOW_DAYS - 1L);
         if (start.isAfter(end)) {
             throw new InvalidOperationException("Начало периода позже конца: " + start + " > " + end);
         }
+        return new Period(start, end);
+    }
 
-        List<Object[]> rows = feedbackRepository.aggregate(start.atStartOfDay(), end.plusDays(1).atStartOfDay());
-        Object[] row = rows.isEmpty() ? null : rows.get(0);
-        long total = row == null || row[0] == null ? 0L : ((Number) row[0]).longValue();
-        long useful = row == null || row[1] == null ? 0L : ((Number) row[1]).longValue();
-        double ratio = total == 0L ? 0.0 : (double) useful / total;
-        return new QualitySummaryDto(start, end, total, useful, ratio);
+    private record Period(LocalDate from, LocalDate to) {
+
+        LocalDateTime fromInclusive() {
+            return from.atStartOfDay();
+        }
+
+        LocalDateTime toExclusive() {
+            return to.plusDays(1).atStartOfDay();
+        }
     }
 }

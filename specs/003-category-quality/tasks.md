@@ -13,15 +13,15 @@
 
 ## Phase 1: Setup (Shared Infrastructure)
 
-- [ ] T001 [P] DTO `src/main/java/com/example/bartexchangeai/dto/recommendation/CategoryQualityDto.java`: `categoryId`, `categoryName`, `total`, `useful`, `ratio` (data-model.md: CategoryQualityDto)
-- [ ] T002 [P] Метод `aggregateByCategory` в `repository/RecommendationFeedbackRepository.java`: JPQL `JOIN f.offer o JOIN o.category c`, `GROUP BY c.id, c.name`, `COUNT(f)` и `SUM(CASE WHEN f.useful = true THEN 1 ELSE 0 END)`, период по `updatedAt` (research.md R1, data-model.md: Источник данных)
+- [x] T001 [P] DTO `src/main/java/com/example/bartexchangeai/dto/recommendation/CategoryQualityDto.java`: `categoryId`, `categoryName`, `total`, `useful`, `ratio` (data-model.md: CategoryQualityDto)
+- [x] T002 [P] Метод `aggregateByCategory` в `repository/RecommendationFeedbackRepository.java`: JPQL `JOIN f.offer o JOIN o.category c`, `GROUP BY c.id, c.name`, `COUNT(f)` и `SUM(CASE WHEN f.useful = true THEN 1 ELSE 0 END)`, период по `updatedAt` (research.md R1, data-model.md: Источник данных)
 
 ## Phase 2: Foundational (Blocking Prerequisites)
 
-- [ ] T003 Падающий тест `service/impl/RecommendationFeedbackRepositoryTest.java`: две категории дают две строки с корректными `count`/`sum`; оценки вне периода не учитываются
-- [ ] T004 Реализовать `aggregateByCategory` до зелёного T003; вернуть `List<Object[]>` с колонками `id, name, count, useful`
-- [ ] T005 Падающий тест сервиса `service/impl/RecommendationFeedbackServiceImplTest.java`: сортировка (total desc, ratio asc, name asc), период по умолчанию 30 дней, `from > to` → `InvalidOperationException`, пустой результат → пустой список
-- [ ] T006 Сервис: вынести приватный `resolvePeriod(from, to)` и использовать в `summary` и новом `categorySummary(from, to)`; сортировка компаратором; маппинг `Object[]` → DTO (research.md R2, R3, R6)
+- [x] T003 Падающий тест `service/impl/RecommendationFeedbackRepositoryTest.java`: две категории дают две строки с корректными `count`/`sum`; оценки вне периода не учитываются
+- [x] T004 Реализовать `aggregateByCategory` до зелёного T003; вернуть `List<Object[]>` с колонками `id, name, count, useful`
+- [x] T005 Падающий тест сервиса `service/impl/RecommendationFeedbackServiceImplTest.java`: сортировка (total desc, ratio asc, name asc), период по умолчанию 30 дней, `from > to` → `InvalidOperationException`, пустой результат → пустой список
+- [x] T006 Сервис: вынести приватный `resolvePeriod(from, to)` и использовать в `summary` и новом `categorySummary(from, to)`; сортировка компаратором; маппинг `Object[]` → DTO (research.md R2, R3, R6)
 
 **Checkpoint**: данные группируются и отдаются в правильном порядке на уровне сервиса.
 
@@ -31,8 +31,8 @@
 
 **Independent Test**: при известном наборе оценок разрез возвращает корректные числа по категориям.
 
-- [ ] T007 [US1] Тест сервиса: две категории с разным числом оценок и долей полезных дают две строки с `ratio = useful/total` (FR-001, FR-012)
-- [ ] T008 [US1] `GET /api/recommendations/quality/by-category` в `controller/RecommendationFeedbackController.java`: необязательные `from`/`to`, `@PreAuthorize("hasRole('ADMIN')")` (FR-006, contracts/category-quality-api.md)
+- [x] T007 [US1] Тест сервиса: две категории с разным числом оценок и долей полезных дают две строки с `ratio = useful/total` (FR-001, FR-012)
+- [x] T008 [US1] `GET /api/recommendations/quality/by-category` в `controller/RecommendationFeedbackController.java`: необязательные `from`/`to`, `@PreAuthorize("hasRole('ADMIN')")` (FR-006, contracts/category-quality-api.md)
 
 **Checkpoint**: эндпоинт отдаёт разрез, MVP готов.
 
@@ -42,7 +42,7 @@
 
 **Independent Test**: три категории возвращаются в ожидаемом порядке по всем трём правилам, включая tie-break по имени.
 
-- [ ] T009 [US2] Тест сортировки: total desc → ratio asc → name asc на трёх-четырёх категориях (FR-005, US2)
+- [x] T009 [US2] Тест сортировки: total desc → ratio asc → name asc на трёх-четырёх категориях (FR-005, US2)
 
 ## Phase 5: User Story 3 — согласованность с общей сводкой (P3)
 
@@ -50,19 +50,19 @@
 
 **Independent Test**: для одного периода сумма `total` разреза равна `total` `GET /quality`.
 
-- [ ] T010 [US3] Интеграционный тест `service/impl/CategoryQualityConsistencyTest.java`: создать оценки в двух категориях, сравнить сумму `total` разреза с `summary()` за тот же период (FR-008, SC-002)
+- [x] T010 [US3] Интеграционный тест `service/impl/CategoryQualityConsistencyTest.java`: создать оценки в двух категориях, сравнить сумму `total` разреза с `summary()` за тот же период (FR-008, SC-002)
 
 ## Phase 6: User Story 4 — доступ и пустой период (P3)
 
-- [ ] T011 [US4] Контроллерные тесты: 200 с массивом, 403 без роли `ADMIN`, 400 при `from > to`, 200 и `[]` для пустого периода (FR-007, FR-011, SC-004, SC-006)
+- [x] T011 [US4] Контроллерные тесты: 200 с массивом, 403 без роли `ADMIN`, 400 при `from > to`, 200 и `[]` для пустого периода (FR-007, FR-011, SC-004, SC-006)
 
 ## Phase 7: Polish & Cross-Cutting
 
-- [ ] T012 [P] Замер `perf/CategoryQualityPerformanceTest.java`: 10 000 оценок через `JdbcTemplate` batch insert, 20 замеров агрегата, печать p50/p95/p99, строгий порог 150 мс под `SC003_STRICT=true` (SC-003, research.md R5). Если p95 > 150 мс — зафиксировать в PR и предложить миграцию `012` с индексом отдельным PR
-- [ ] T013 [P] Обновить `README.md`: строка эндпоинта в API surface
-- [ ] T014 [P] Прогнать `./gradlew build` и `./gradlew dependencyCheckAnalyze --rerun-tasks` — оба зелёные
-- [ ] T015 Пройти сценарии `quickstart.md` — покрыто автотестами T007–T011; отметить в PR, что ручной прогон не нужен
-- [ ] T016 Проверить, что рекомендации и кэш не затронуты: существующие тесты `RecommendationFeedbackCacheIsolationTest` и `RecommendationCacheHttpIntegrationTest` зелёные (FR-009)
+- [x] T012 [P] Замер `perf/CategoryQualityPerformanceTest.java`: 10 000 оценок через `JdbcTemplate` batch insert, 20 замеров агрегата, печать p50/p95/p99, строгий порог 150 мс под `SC003_STRICT=true` (SC-003, research.md R5). Если p95 > 150 мс — зафиксировать в PR и предложить миграцию `012` с индексом отдельным PR
+- [x] T013 [P] Обновить `README.md`: строка эндпоинта в API surface
+- [x] T014 [P] Прогнать `./gradlew build` и `./gradlew dependencyCheckAnalyze --rerun-tasks` — оба зелёные
+- [x] T015 Пройти сценарии `quickstart.md` — покрыто автотестами T007–T011; отметить в PR, что ручной прогон не нужен
+- [x] T016 Проверить, что рекомендации и кэш не затронуты: существующие тесты `RecommendationFeedbackCacheIsolationTest` и `RecommendationCacheHttpIntegrationTest` зелёные (FR-009)
 
 ## Dependencies
 
