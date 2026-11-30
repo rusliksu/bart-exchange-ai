@@ -1,6 +1,7 @@
 package com.example.bartexchangeai.service.impl;
 
 import com.example.bartexchangeai.dto.recommendation.CategoryQualityDto;
+import com.example.bartexchangeai.dto.recommendation.QualityCardDto;
 import com.example.bartexchangeai.dto.recommendation.QualitySummaryDto;
 import com.example.bartexchangeai.dto.recommendation.WeeklyQualityDto;
 import com.example.bartexchangeai.dto.recommendation.RecommendationFeedbackDto;
@@ -164,6 +165,62 @@ class RecommendationFeedbackServiceImplTest {
     }
 
     @Test
+    void qualityCardLimitsWeeksAndCategories() {
+        when(feedbackRepository.aggregate(any(), any()))
+                .thenReturn(java.util.Collections.singletonList(new Object[]{30L, 20L}));
+        java.util.List<Object[]> weeks = java.util.List.of(
+                new Object[]{weekOf(0).atTime(9, 0), true},
+                new Object[]{weekOf(1).atTime(9, 0), true},
+                new Object[]{weekOf(2).atTime(9, 0), false},
+                new Object[]{weekOf(3).atTime(9, 0), true},
+                new Object[]{weekOf(4).atTime(9, 0), true},
+                new Object[]{weekOf(5).atTime(9, 0), false});
+        when(feedbackRepository.weeklyVotes(any(), any())).thenReturn(weeks);
+        java.util.List<Object[]> categories = java.util.List.of(
+                new Object[]{1L, "A", 10L, 1L},
+                new Object[]{2L, "B", 9L, 1L},
+                new Object[]{3L, "C", 8L, 1L},
+                new Object[]{4L, "D", 7L, 1L},
+                new Object[]{5L, "E", 6L, 1L},
+                new Object[]{6L, "F", 5L, 1L},
+                new Object[]{7L, "G", 4L, 1L});
+        when(feedbackRepository.aggregateByCategory(any(), any())).thenReturn(categories);
+
+        QualityCardDto card = service.qualityCard(null, null);
+
+        assertEquals(4, card.getWeeks().size());
+        assertEquals(5, card.getCategories().size());
+        assertEquals("A", card.getCategories().get(0).getCategoryName());
+        assertEquals(30L, card.getTotal());
+        assertFalse(card.isEmpty());
+        assertTrue(card.isMetricsAvailable());
+    }
+
+    @Test
+    void qualityCardMarksEmptyPeriod() {
+        when(feedbackRepository.aggregate(any(), any()))
+                .thenReturn(java.util.Collections.singletonList(new Object[]{0L, 0L}));
+        when(feedbackRepository.weeklyVotes(any(), any())).thenReturn(java.util.List.of());
+        when(feedbackRepository.aggregateByCategory(any(), any())).thenReturn(java.util.List.of());
+
+        QualityCardDto card = service.qualityCard(null, null);
+
+        assertTrue(card.isEmpty());
+        assertTrue(card.isMetricsAvailable());
+        assertEquals(0L, card.getTotal());
+    }
+
+    @Test
+    void qualityCardSurvivesMetricFailure() {
+        when(feedbackRepository.aggregate(any(), any())).thenThrow(new RuntimeException("db down"));
+
+        QualityCardDto card = service.qualityCard(null, null);
+
+        assertFalse(card.isMetricsAvailable());
+        assertEquals(0L, card.getTotal());
+    }
+
+    @Test
     void weeklySummaryGroupsByWeekAndSkipsEmptyWeeks() {
         LocalDate monday = LocalDate.of(2026, 11, 2);
         when(feedbackRepository.weeklyVotes(any(), any())).thenReturn(List.of(
@@ -233,6 +290,11 @@ class RecommendationFeedbackServiceImplTest {
     void fromAfterToIsRejected() {
         assertThrows(InvalidOperationException.class,
                 () -> service.summary(LocalDate.of(2026, 2, 1), LocalDate.of(2026, 1, 1)));
+    }
+
+    private LocalDate weekOf(int weeksAgo) {
+        return LocalDate.now().minusWeeks(weeksAgo)
+                .with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
     }
 
     private User user(Long id, String username) {

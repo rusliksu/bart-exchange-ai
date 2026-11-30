@@ -1,13 +1,18 @@
 package com.example.bartexchangeai.controller;
 
 import com.example.bartexchangeai.repository.*;
+import com.example.bartexchangeai.security.AuthorizationService;
+import com.example.bartexchangeai.service.RecommendationFeedbackService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+
+import java.time.LocalDate;
 
 @Controller
 @RequiredArgsConstructor
@@ -23,10 +28,17 @@ public class WebController {
     private final MessageRepository messageRepository;
     private final ReviewRepository reviewRepository;
     private final GroupRepository groupRepository;
+    private final RecommendationFeedbackService recommendationFeedbackService;
+    private final AuthorizationService authorizationService;
 
     @GetMapping("/web")
-    public String home(Model model) {
+    public String home(Model model, Authentication authentication) {
         model.addAttribute("stats", dashboardController.getStats());
+        if (authorizationService.isAdmin(authentication)) {
+            LocalDate today = LocalDate.now();
+            model.addAttribute("qualityCard",
+                    recommendationFeedbackService.qualityCard(today.minusDays(27), today));
+        }
         return "home";
     }
 

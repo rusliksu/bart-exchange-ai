@@ -102,6 +102,45 @@
             </div>
         </div>
 
+        <div class="row mt-4" th:if="${qualityCard != null}">
+            <div class="col-12">
+                <div class="card border-primary" id="quality-card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-chart-line"></i> Качество рекомендаций</h5>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${!qualityCard.metricsAvailable}">
+                            <p class="text-muted mb-0">Данные недоступны</p>
+                        </div>
+                        <div th:if="${qualityCard.metricsAvailable and qualityCard.empty}">
+                            <p class="text-muted mb-0">Данных пока нет</p>
+                        </div>
+                        <div th:if="${qualityCard.metricsAvailable and !qualityCard.empty}">
+                            <p class="quality-summary">
+                                Оценок: <strong th:text="${qualityCard.total}">0</strong> ·
+                                Полезных: <strong th:text="${qualityCard.useful}">0</strong> ·
+                                Доля: <strong th:text="${#numbers.formatDecimal(qualityCard.ratio * 100, 1, 1) + '%'}">0.0%</strong>
+                            </p>
+                            <h6>Динамика по неделям</h6>
+                            <ul class="quality-weeks">
+                                <li th:each="week : ${qualityCard.weeks}"
+                                    th:text="${#temporals.format(week.weekStart, 'dd.MM.yyyy') + ' — ' + #temporals.format(week.weekEnd, 'dd.MM.yyyy') + ': ' + #numbers.formatDecimal(week.ratio * 100, 1, 1) + '% (' + week.total + ' оценок)'}">
+                                    01.01.2026 — 07.01.2026: 0.0% (0 оценок)
+                                </li>
+                            </ul>
+                            <h6>Проблемные категории</h6>
+                            <ul class="quality-categories">
+                                <li th:each="category : ${qualityCard.categories}"
+                                    th:text="${category.categoryName + ': ' + #numbers.formatDecimal(category.ratio * 100, 1, 1) + '% (' + category.total + ' оценок)'}">
+                                    Категория: 0.0% (0 оценок)
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <div class="row mt-5">
             <div class="col-12">
                 <div class="card">

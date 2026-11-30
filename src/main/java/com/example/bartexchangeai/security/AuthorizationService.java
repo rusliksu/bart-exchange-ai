@@ -2,6 +2,7 @@ package com.example.bartexchangeai.security;
 
 import com.example.bartexchangeai.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 
 @Component("authz")
@@ -13,6 +14,11 @@ public class AuthorizationService {
     private final ExchangeRepository exchangeRepository;
     private final MessageRepository messageRepository;
     private final ReviewRepository reviewRepository;
+
+    public boolean isAdmin(Authentication authentication) {
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+    }
 
     public boolean isUserSelf(Long userId, String username) {
         return userRepository.existsByIdAndUsername(userId, username);
