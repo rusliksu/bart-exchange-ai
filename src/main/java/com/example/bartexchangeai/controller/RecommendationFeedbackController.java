@@ -1,5 +1,6 @@
 package com.example.bartexchangeai.controller;
 
+import com.example.bartexchangeai.dto.recommendation.CategoryQualityDto;
 import com.example.bartexchangeai.dto.recommendation.QualitySummaryDto;
 import com.example.bartexchangeai.dto.recommendation.RecommendationFeedbackDto;
 import com.example.bartexchangeai.dto.recommendation.RecommendationFeedbackRequest;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/recommendations")
@@ -40,6 +42,15 @@ public class RecommendationFeedbackController {
                 feedbackService.rate(authentication.getName(), offerId, request.getUseful());
         HttpStatus status = result.created() ? HttpStatus.CREATED : HttpStatus.OK;
         return ResponseEntity.status(status).body(result.feedback());
+    }
+
+    @GetMapping("/quality/by-category")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Aggregate recommendation quality by offer category (admin only)")
+    public List<CategoryQualityDto> qualityByCategory(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return feedbackService.categorySummary(from, to);
     }
 
     @GetMapping("/quality")

@@ -17,10 +17,13 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-@SpringBootTest
+@SpringBootTest(properties = {
+        "spring.datasource.url=jdbc:h2:mem:feedback-repo-tests;DB_CLOSE_DELAY=-1"
+})
 @ActiveProfiles("test")
 @Transactional
 class RecommendationFeedbackRepositoryTest {
@@ -52,6 +55,40 @@ class RecommendationFeedbackRepositoryTest {
 
         assertEquals(2L, ((Number) row[0]).longValue());
         assertEquals(1L, ((Number) row[1]).longValue());
+    }
+
+    @Test
+    void aggregateByCategoryGroupsVotes() {
+        User alice = createUser("alice-cat");
+        User bob = createUser("bob-cat");
+        Category electronics = createCategory("Electronics-cat");
+        Category books = createCategory("Books-cat");
+        Offer laptop = createOffer("Laptop", electronics, bob);
+        Offer book = createOffer("Book", books, bob);
+
+        feedbackRepository.save(feedback(alice, laptop, true));
+        feedbackRepository.save(feedback(bob, laptop, false));
+        feedbackRepository.save(feedback(alice, book, true));
+
+        LocalDate today = LocalDate.now();
+        List<Object[]> rows = feedbackRepository.aggregateByCategory(
+                today.atStartOfDay(), today.plusDays(1).atStartOfDay());
+
+        assertEquals(2, rows.size());
+        java.util.Map<String, Long> totals = rows.stream().collect(java.util.stream.Collectors.toMap(
+                row -> (String) row[1],
+                row -> ((Number) row[2]).longValue()));
+        assertEquals(2L, totals.get("Electronics-cat"));
+        assertEquals(1L, totals.get("Books-cat"));
+    }
+
+    @Test
+    void aggregateByCategoryIgnoresVotesOutsidePeriod() {
+        LocalDate past = LocalDate.now().minusDays(365);
+        List<Object[]> rows = feedbackRepository.aggregateByCategory(
+                past.atStartOfDay(), past.plusDays(1).atStartOfDay());
+
+        assertEquals(0, rows.size());
     }
 
     @Test

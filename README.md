@@ -103,7 +103,7 @@ Configuration is intentionally bounded:
 | Messages and reviews | `/api/messages`, `/api/reviews` | Exchange communication and ratings |
 | Users | `/api/users` | Profiles, ratings, and administration |
 | Recommendations | `/api/recommendations` | AI-ranked offers for a user |
-| Recommendation feedback | `/api/recommendations/{offerId}/feedback`, `/api/recommendations/quality` | Usefulness votes and admin quality summary |
+| Recommendation feedback | `/api/recommendations/{offerId}/feedback`, `/api/recommendations/quality`, `/api/recommendations/quality/by-category` | Usefulness votes, overall and per-category quality summaries (admin) |
 
 GET requests for the public catalog are available without authentication. Mutating operations and private domain operations require a JWT.
 

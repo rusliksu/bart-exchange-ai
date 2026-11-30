@@ -1,5 +1,6 @@
 package com.example.bartexchangeai.controller;
 
+import com.example.bartexchangeai.dto.recommendation.CategoryQualityDto;
 import com.example.bartexchangeai.dto.recommendation.QualitySummaryDto;
 import com.example.bartexchangeai.dto.recommendation.RecommendationFeedbackDto;
 import com.example.bartexchangeai.exception.InvalidOperationException;
@@ -18,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -100,6 +102,49 @@ class RecommendationFeedbackControllerTest {
                 .andExpect(jsonPath("$.total").value(10))
                 .andExpect(jsonPath("$.useful").value(6))
                 .andExpect(jsonPath("$.ratio").value(0.6));
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "ADMIN")
+    void qualityByCategoryReturnsRowsForAdmin() throws Exception {
+        when(feedbackService.categorySummary(null, null)).thenReturn(List.of(
+                new CategoryQualityDto(1L, "Electronics", 10, 3, 0.3),
+                new CategoryQualityDto(2L, "Books", 10, 9, 0.9)));
+
+        mockMvc.perform(get("/api/recommendations/quality/by-category"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].categoryName").value("Electronics"))
+                .andExpect(jsonPath("$[0].ratio").value(0.3));
+    }
+
+    @Test
+    @WithMockUser(username = "alice")
+    void qualityByCategoryForRegularUserReturns403() throws Exception {
+        mockMvc.perform(get("/api/recommendations/quality/by-category"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "ADMIN")
+    void qualityByCategoryInvalidPeriodReturns400() throws Exception {
+        when(feedbackService.categorySummary(any(), any()))
+                .thenThrow(new InvalidOperationException("Начало периода позже конца"));
+
+        mockMvc.perform(get("/api/recommendations/quality/by-category")
+                        .param("from", "2026-12-01")
+                        .param("to", "2026-11-01"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "ADMIN")
+    void qualityByCategoryEmptyPeriodReturnsEmptyArray() throws Exception {
+        when(feedbackService.categorySummary(null, null)).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/recommendations/quality/by-category"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test
