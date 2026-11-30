@@ -51,7 +51,7 @@
 
 ## Phase 7: Polish
 
-- [x] T013 [P] Замер `perf/WeeklyQualityPerformanceTest.java`: 10 000 оценок, 20 замеров, печать p50/p95/p99, порог 150 мс под `SC004_STRICT=true` (SC-003). Если p95 > 150 мс — перейти на SQL-группировку и зафиксировать это в PR, а не молча
+- [x] T013 [P] Замер `perf/WeeklyQualityPerformanceTest.java`: 10 000 оценок, 20 замеров, печать p50/p95/p99, порог 150 мс под `SC004_STRICT=true` (SC-003). Если p95 > 150 мс — перейти на SQL-группировку и зафиксировать это в PR, а не молча Результат: p50 11.56 мс, p95 16.63 мс, p99 21.53 мс на 10 000 оценок за 84 дня — группировка в Java остаётся, SQL-fallback не нужен
 - [x] T014 [P] Обновить `README.md`: строка эндпоинта в API surface
 - [x] T015 [P] `./gradlew build` и `./gradlew dependencyCheckAnalyze --rerun-tasks` — оба зелёные
 - [x] T016 Проверить, что кэш и выдача рекомендаций не затронуты: `RecommendationFeedbackCacheIsolationTest` и `RecommendationCacheHttpIntegrationTest` зелёные (FR-010)
