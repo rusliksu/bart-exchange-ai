@@ -20,6 +20,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:feedback-repo-tests;DB_CLOSE_DELAY=-1"
@@ -89,6 +90,23 @@ class RecommendationFeedbackRepositoryTest {
                 past.atStartOfDay(), past.plusDays(1).atStartOfDay());
 
         assertEquals(0, rows.size());
+    }
+
+    @Test
+    void weeklyVotesReturnsOnlyVotesInsidePeriod() {
+        User alice = createUser("alice-weekly");
+        User bob = createUser("bob-weekly");
+        Category category = createCategory("WeeklyCategory");
+        Offer offer = createOffer("Weekly offer", category, bob);
+        feedbackRepository.save(feedback(alice, offer, true));
+        feedbackRepository.save(feedback(bob, offer, false));
+
+        LocalDate today = LocalDate.now();
+        List<Object[]> rows = feedbackRepository.weeklyVotes(
+                today.atStartOfDay(), today.plusDays(1).atStartOfDay());
+
+        assertEquals(2, rows.size());
+        assertTrue(rows.stream().anyMatch(row -> Boolean.TRUE.equals(row[1])));
     }
 
     @Test

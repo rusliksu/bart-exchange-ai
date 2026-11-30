@@ -33,4 +33,12 @@ public interface RecommendationFeedbackRepository extends JpaRepository<Recommen
             """)
     List<Object[]> aggregateByCategory(@Param("from") LocalDateTime from,
                                        @Param("toExclusive") LocalDateTime toExclusive);
+
+    @Query("""
+            SELECT f.updatedAt, f.useful
+            FROM RecommendationFeedback f
+            WHERE f.updatedAt >= :from AND f.updatedAt < :toExclusive
+            """)
+    List<Object[]> weeklyVotes(@Param("from") LocalDateTime from,
+                               @Param("toExclusive") LocalDateTime toExclusive);
 }

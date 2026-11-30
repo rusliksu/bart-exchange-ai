@@ -2,6 +2,7 @@ package com.example.bartexchangeai.controller;
 
 import com.example.bartexchangeai.dto.recommendation.CategoryQualityDto;
 import com.example.bartexchangeai.dto.recommendation.QualitySummaryDto;
+import com.example.bartexchangeai.dto.recommendation.WeeklyQualityDto;
 import com.example.bartexchangeai.dto.recommendation.RecommendationFeedbackDto;
 import com.example.bartexchangeai.exception.InvalidOperationException;
 import com.example.bartexchangeai.exception.ResourceNotFoundException;
@@ -102,6 +103,56 @@ class RecommendationFeedbackControllerTest {
                 .andExpect(jsonPath("$.total").value(10))
                 .andExpect(jsonPath("$.useful").value(6))
                 .andExpect(jsonPath("$.ratio").value(0.6));
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "ADMIN")
+    void weeklyReturnsRowsForAdmin() throws Exception {
+        LocalDate firstWeek = LocalDate.of(2026, 11, 2);
+        when(feedbackService.weeklySummary(null, null)).thenReturn(List.of(
+                new WeeklyQualityDto(firstWeek, firstWeek.plusDays(6), 12, 9, 0.75),
+                new WeeklyQualityDto(firstWeek.plusWeeks(2), firstWeek.plusWeeks(2).plusDays(6), 10, 3, 0.3)));
+
+        mockMvc.perform(get("/api/recommendations/quality/weekly"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].weekStart").value("2026-11-02"))
+                .andExpect(jsonPath("$[0].ratio").value(0.75));
+    }
+
+    @Test
+    void weeklyWithoutTokenReturns401() throws Exception {
+        mockMvc.perform(get("/api/recommendations/quality/weekly"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser(username = "alice")
+    void weeklyForRegularUserReturns403() throws Exception {
+        mockMvc.perform(get("/api/recommendations/quality/weekly"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "ADMIN")
+    void weeklyInvalidPeriodReturns400() throws Exception {
+        when(feedbackService.weeklySummary(any(), any()))
+                .thenThrow(new InvalidOperationException("Начало периода позже конца"));
+
+        mockMvc.perform(get("/api/recommendations/quality/weekly")
+                        .param("from", "2026-12-01")
+                        .param("to", "2026-11-01"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "ADMIN")
+    void weeklyEmptyPeriodReturnsEmptyArray() throws Exception {
+        when(feedbackService.weeklySummary(null, null)).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/recommendations/quality/weekly"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test

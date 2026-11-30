@@ -2,6 +2,7 @@ package com.example.bartexchangeai.controller;
 
 import com.example.bartexchangeai.dto.recommendation.CategoryQualityDto;
 import com.example.bartexchangeai.dto.recommendation.QualitySummaryDto;
+import com.example.bartexchangeai.dto.recommendation.WeeklyQualityDto;
 import com.example.bartexchangeai.dto.recommendation.RecommendationFeedbackDto;
 import com.example.bartexchangeai.dto.recommendation.RecommendationFeedbackRequest;
 import com.example.bartexchangeai.service.RecommendationFeedbackService;
@@ -42,6 +43,15 @@ public class RecommendationFeedbackController {
                 feedbackService.rate(authentication.getName(), offerId, request.getUseful());
         HttpStatus status = result.created() ? HttpStatus.CREATED : HttpStatus.OK;
         return ResponseEntity.status(status).body(result.feedback());
+    }
+
+    @GetMapping("/quality/weekly")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Recommendation quality by calendar week (admin only)")
+    public List<WeeklyQualityDto> qualityWeekly(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return feedbackService.weeklySummary(from, to);
     }
 
     @GetMapping("/quality/by-category")
