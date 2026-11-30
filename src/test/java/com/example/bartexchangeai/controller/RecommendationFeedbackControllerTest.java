@@ -167,11 +167,11 @@ class RecommendationFeedbackControllerTest {
     }
 
     @Test
-    void voteWithoutAuthenticationIsForbidden() throws Exception {
+    void voteWithoutAuthenticationReturns401() throws Exception {
         mockMvc.perform(post("/api/recommendations/10/feedback")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("useful", true))))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
