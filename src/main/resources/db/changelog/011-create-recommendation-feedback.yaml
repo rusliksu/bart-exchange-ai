@@ -1,0 +1,65 @@
+databaseChangeLog:
+  - changeSet:
+      id: 011-create-recommendation-feedback
+      author: ruslan
+      changes:
+        - createTable:
+            tableName: recommendation_feedback
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: offer_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: useful
+                  type: boolean
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: recommendation_feedback
+            baseColumnNames: user_id
+            referencedTableName: users
+            referencedColumnNames: id
+            constraintName: fk_recommendation_feedback_user
+            onDelete: CASCADE
+        - addForeignKeyConstraint:
+            baseTableName: recommendation_feedback
+            baseColumnNames: offer_id
+            referencedTableName: offers
+            referencedColumnNames: id
+            constraintName: fk_recommendation_feedback_offer
+        - addUniqueConstraint:
+            tableName: recommendation_feedback
+            columnNames: user_id, offer_id
+            constraintName: uk_recommendation_feedback_user_offer
+        - createIndex:
+            tableName: recommendation_feedback
+            indexName: idx_recommendation_feedback_updated_at
+            columns:
+              - column:
+                  name: updated_at
