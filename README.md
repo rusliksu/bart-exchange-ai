@@ -114,6 +114,10 @@ The dashboard at `/web` shows a **quality card** for administrators: usefulness 
 four weeks and the five categories with the worst quality. The card is rendered only for users
 with the `ADMIN` role — for everyone else neither the markup nor the numbers reach the page.
 
+Administrators sign in at `/web/login` (form login, session scoped to the web pages only).
+The REST API keeps its own stateless JWT contour: a browser session cookie does not grant API
+access, and an `Authorization` header does not authenticate web pages.
+
 ## Quality gates
 
 ```bash
@@ -122,7 +126,7 @@ with the `ADMIN` role — for everyone else neither the markup nor the numbers r
 ./gradlew dependencyCheckAnalyze
 ```
 
-The repository currently contains 39 test classes and 211 JUnit test methods covering services, controllers, security, the recommendation integration path, and the admin quality dashboard. GitHub Actions runs the build and tests on Java 21, publishes the test report and JAR artifact, builds the main-branch Docker image, and runs OWASP Dependency Check.
+The repository currently contains 43 test classes and 228 JUnit test methods covering services, controllers, security, the recommendation integration path, and the admin quality dashboard. GitHub Actions runs the build and tests on Java 21, publishes the test report and JAR artifact, builds the main-branch Docker image, and runs OWASP Dependency Check.
 
 ## Recommendation cache
 

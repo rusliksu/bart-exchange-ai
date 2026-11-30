@@ -1,11 +1,17 @@
 package com.example.bartexchangeai.config;
 
 import com.example.bartexchangeai.dto.error.ErrorResponse;
+import com.example.bartexchangeai.security.AdminLoginSuccessHandler;
 import com.example.bartexchangeai.security.JwtAuthenticationFilter;
+import com.example.bartexchangeai.security.LoginAttemptFilter;
+import com.example.bartexchangeai.security.LoginAttemptService;
+import com.example.bartexchangeai.security.LoginFailureHandler;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import org.springframework.core.annotation.Order;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -19,6 +25,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
@@ -37,9 +44,46 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final ObjectMapper objectMapper;
+    private final LoginAttemptService loginAttemptService;
 
+    /**
+     * Веб-контур: сессия, форма входа, CSRF. Публичные страницы остаются публичными,
+     * но вход доступен только ADMIN.
+     */
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    @Order(1)
+    public SecurityFilterChain webFilterChain(HttpSecurity http) throws Exception {
+        LoginAttemptFilter loginAttemptFilter = new LoginAttemptFilter(loginAttemptService);
+        http
+            .securityMatcher("/web/**")
+            .authorizeHttpRequests(authz -> authz.anyRequest().permitAll())
+            .sessionManagement(session -> session
+                .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+            .formLogin(form -> form
+                .loginPage("/web/login")
+                .loginProcessingUrl("/web/login")
+                .successHandler(new AdminLoginSuccessHandler(loginAttemptService))
+                .failureHandler(new LoginFailureHandler(loginAttemptService))
+                .permitAll())
+            .logout(logout -> logout
+                .logoutUrl("/web/logout")
+                .logoutSuccessUrl("/web/login?logout")
+                .invalidateHttpSession(true)
+                .deleteCookies("JSESSIONID"))
+            .exceptionHandling(ex -> ex
+                .authenticationEntryPoint(new LoginUrlAuthenticationEntryPoint("/web/login")))
+            .addFilterBefore(loginAttemptFilter, UsernamePasswordAuthenticationFilter.class);
+
+        return http.build();
+    }
+
+    /**
+     * API-контур: stateless, JWT в заголовке, CSRF выключен. JWT-фильтр живёт только здесь,
+     * поэтому заголовок Authorization не создаёт веб-сессию.
+     */
+    @Bean
+    @Order(2)
+    public SecurityFilterChain apiFilterChain(HttpSecurity http) throws Exception {
         http
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .csrf(csrf -> csrf.disable())
@@ -51,7 +95,6 @@ public class SecurityConfig {
                 .requestMatchers("/h2-console/**").permitAll()
                 .requestMatchers("/actuator/**").permitAll()
                 .requestMatchers("/", "/dashboard", "/status/**").permitAll()
-                .requestMatchers("/web/**").permitAll()
                 // Public read: catalog data only
                 .requestMatchers(HttpMethod.GET, "/api/offers/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/categories/**").permitAll()
@@ -73,6 +116,19 @@ public class SecurityConfig {
                         response, request, HttpServletResponse.SC_FORBIDDEN, "Доступ запрещён")));
 
         return http.build();
+    }
+
+    /**
+     * JWT-фильтр — компонент, поэтому Spring Boot автоматически регистрирует его на все URL.
+     * Отключаем авторегистрацию: фильтр добавляется только в API-цепочку явно.
+     */
+    @Bean
+    public FilterRegistrationBean<JwtAuthenticationFilter> jwtFilterRegistration(
+            JwtAuthenticationFilter jwtAuthenticationFilter) {
+        FilterRegistrationBean<JwtAuthenticationFilter> registration =
+                new FilterRegistrationBean<>(jwtAuthenticationFilter);
+        registration.setEnabled(false);
+        return registration;
     }
 
     private void writeError(HttpServletResponse response, HttpServletRequest request,
