@@ -1,0 +1,143 @@
+package com.example.bartexchangeai.controller;
+
+import com.example.bartexchangeai.dto.recommendation.QualitySummaryDto;
+import com.example.bartexchangeai.dto.recommendation.RecommendationFeedbackDto;
+import com.example.bartexchangeai.exception.InvalidOperationException;
+import com.example.bartexchangeai.exception.ResourceNotFoundException;
+import com.example.bartexchangeai.service.RecommendationFeedbackService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Map;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class RecommendationFeedbackControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @MockitoBean
+    private RecommendationFeedbackService feedbackService;
+
+    @Test
+    @WithMockUser(username = "alice")
+    void firstVoteReturns201() throws Exception {
+        RecommendationFeedbackDto dto = new RecommendationFeedbackDto(
+                100L, 10L, true, LocalDateTime.now(), LocalDateTime.now());
+        when(feedbackService.rate("alice", 10L, true))
+                .thenReturn(new RecommendationFeedbackService.FeedbackResult(dto, true));
+
+        mockMvc.perform(post("/api/recommendations/10/feedback")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("useful", true))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(100))
+                .andExpect(jsonPath("$.offerId").value(10))
+                .andExpect(jsonPath("$.useful").value(true));
+    }
+
+    @Test
+    @WithMockUser(username = "alice")
+    void repeatedVoteReturns200() throws Exception {
+        RecommendationFeedbackDto dto = new RecommendationFeedbackDto(
+                100L, 10L, false, LocalDateTime.now(), LocalDateTime.now());
+        when(feedbackService.rate("alice", 10L, false))
+                .thenReturn(new RecommendationFeedbackService.FeedbackResult(dto, false));
+
+        mockMvc.perform(post("/api/recommendations/10/feedback")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("useful", false))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.useful").value(false));
+    }
+
+    @Test
+    @WithMockUser(username = "alice")
+    void missingUsefulReturns400() throws Exception {
+        mockMvc.perform(post("/api/recommendations/10/feedback")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "ADMIN")
+    void qualityReturnsSummaryForAdmin() throws Exception {
+        LocalDate from = LocalDate.of(2026, 11, 1);
+        LocalDate to = LocalDate.of(2026, 11, 30);
+        when(feedbackService.summary(from, to))
+                .thenReturn(new QualitySummaryDto(from, to, 10, 6, 0.6));
+
+        mockMvc.perform(get("/api/recommendations/quality")
+                        .param("from", "2026-11-01")
+                        .param("to", "2026-11-30"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(10))
+                .andExpect(jsonPath("$.useful").value(6))
+                .andExpect(jsonPath("$.ratio").value(0.6));
+    }
+
+    @Test
+    @WithMockUser(username = "alice")
+    void qualityForRegularUserReturns403() throws Exception {
+        mockMvc.perform(get("/api/recommendations/quality"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "ADMIN")
+    void qualityWithInvalidPeriodReturns400() throws Exception {
+        when(feedbackService.summary(any(), any()))
+                .thenThrow(new InvalidOperationException("Начало периода позже конца"));
+
+        mockMvc.perform(get("/api/recommendations/quality")
+                        .param("from", "2026-12-01")
+                        .param("to", "2026-11-01"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void voteWithoutAuthenticationIsForbidden() throws Exception {
+        mockMvc.perform(post("/api/recommendations/10/feedback")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("useful", true))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "alice")
+    void unknownOfferReturns404() throws Exception {
+        when(feedbackService.rate(anyString(), anyLong(), anyBoolean()))
+                .thenThrow(new ResourceNotFoundException("Offer", 10L));
+
+        mockMvc.perform(post("/api/recommendations/10/feedback")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("useful", true))))
+                .andExpect(status().isNotFound());
+    }
+}

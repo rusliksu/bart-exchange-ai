@@ -1,0 +1,79 @@
+package com.example.bartexchangeai.service.impl;
+
+import com.example.bartexchangeai.dto.recommendation.QualitySummaryDto;
+import com.example.bartexchangeai.dto.recommendation.RecommendationFeedbackDto;
+import com.example.bartexchangeai.exception.InvalidOperationException;
+import com.example.bartexchangeai.exception.ResourceNotFoundException;
+import com.example.bartexchangeai.mapper.RecommendationFeedbackMapper;
+import com.example.bartexchangeai.model.offer.Offer;
+import com.example.bartexchangeai.model.offer.OfferStatus;
+import com.example.bartexchangeai.model.recommendation.RecommendationFeedback;
+import com.example.bartexchangeai.model.user.User;
+import com.example.bartexchangeai.repository.OfferRepository;
+import com.example.bartexchangeai.repository.RecommendationFeedbackRepository;
+import com.example.bartexchangeai.repository.UserRepository;
+import com.example.bartexchangeai.service.RecommendationFeedbackService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class RecommendationFeedbackServiceImpl implements RecommendationFeedbackService {
+
+    private static final int DEFAULT_WINDOW_DAYS = 30;
+
+    private final RecommendationFeedbackRepository feedbackRepository;
+    private final UserRepository userRepository;
+    private final OfferRepository offerRepository;
+    private final RecommendationFeedbackMapper feedbackMapper;
+
+    @Override
+    @Transactional
+    public FeedbackResult rate(String username, Long offerId, boolean useful) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResourceNotFoundException("User", null));
+        Offer offer = offerRepository.findById(offerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Offer", offerId));
+        if (offer.getStatus() != OfferStatus.ACTIVE) {
+            throw new ResourceNotFoundException("Offer", offerId);
+        }
+
+        RecommendationFeedback feedback = feedbackRepository
+                .findByUserIdAndOfferId(user.getId(), offerId)
+                .orElseGet(() -> {
+                    RecommendationFeedback created = new RecommendationFeedback();
+                    created.setUser(user);
+                    created.setOffer(offer);
+                    return created;
+                });
+        boolean created = feedback.getId() == null;
+        feedback.setUseful(useful);
+        RecommendationFeedback saved = feedbackRepository.save(feedback);
+        log.info("Recommendation feedback {}: offerId={}, useful={}", created ? "created" : "updated",
+                offerId, useful);
+        return new FeedbackResult(feedbackMapper.toDto(saved), created);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public QualitySummaryDto summary(LocalDate from, LocalDate to) {
+        LocalDate end = to != null ? to : LocalDate.now();
+        LocalDate start = from != null ? from : end.minusDays(DEFAULT_WINDOW_DAYS - 1L);
+        if (start.isAfter(end)) {
+            throw new InvalidOperationException("Начало периода позже конца: " + start + " > " + end);
+        }
+
+        List<Object[]> rows = feedbackRepository.aggregate(start.atStartOfDay(), end.plusDays(1).atStartOfDay());
+        Object[] row = rows.isEmpty() ? null : rows.get(0);
+        long total = row == null || row[0] == null ? 0L : ((Number) row[0]).longValue();
+        long useful = row == null || row[1] == null ? 0L : ((Number) row[1]).longValue();
+        double ratio = total == 0L ? 0.0 : (double) useful / total;
+        return new QualitySummaryDto(start, end, total, useful, ratio);
+    }
+}
