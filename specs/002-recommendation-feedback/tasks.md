@@ -77,8 +77,8 @@
 
 - [x] T019 [P] Обновить `README.md`: раздел API surface (оценка и качество) и описание, что оценки не влияют на промпт
 - [x] T020 [P] Прогнать `./gradlew build` и `./gradlew dependencyCheckAnalyze --rerun-tasks` — оба зелёные, новых подавлений нет
-- [ ] T021 Поднять prod-профиль (`docker compose up -d`), прогнать Liquibase и убедиться, что `ddl-auto=validate` проходит с новой таблицей (FR-010, принцип IV).
-  Частично: `LiquibaseChangelogTest` применяет changelog 001–011 на H2 в режиме PostgreSQL и проверяет таблицу и уникальный индекс. Проверка `validate` на реальном PostgreSQL требует запущенного Docker Desktop и пока не выполнена.
+- [x] T021 Поднять prod-профиль (`docker compose up -d`), прогнать Liquibase и убедиться, что `ddl-auto=validate` проходит с новой таблицей (FR-010, принцип IV). Проверено на PostgreSQL 16.16: 11 changeset применены, `validate` прошёл, каскад и уникальный индекс на месте — см. `verification-t021.md`
+
 - [x] T022 Пройти сценарии из `quickstart.md` — покрыто автотестами: `RecommendationFeedbackControllerTest` (201/200/400/403/404), `RecommendationFeedbackCacheIsolationTest` (кэш не инвалидируется), `RecommendationFeedbackRepositoryTest` (агрегат)
 
 ## Dependencies
