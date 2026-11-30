@@ -122,7 +122,7 @@ with the `ADMIN` role — for everyone else neither the markup nor the numbers r
 ./gradlew dependencyCheckAnalyze
 ```
 
-The repository currently contains 38 test classes and 210 JUnit test methods covering services, controllers, security, the recommendation integration path, and the admin quality dashboard. GitHub Actions runs the build and tests on Java 21, publishes the test report and JAR artifact, builds the main-branch Docker image, and runs OWASP Dependency Check.
+The repository currently contains 39 test classes and 211 JUnit test methods covering services, controllers, security, the recommendation integration path, and the admin quality dashboard. GitHub Actions runs the build and tests on Java 21, publishes the test report and JAR artifact, builds the main-branch Docker image, and runs OWASP Dependency Check.
 
 ## Recommendation cache
 
