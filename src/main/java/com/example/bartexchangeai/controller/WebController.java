@@ -4,6 +4,7 @@ import com.example.bartexchangeai.repository.*;
 import com.example.bartexchangeai.security.AuthorizationService;
 import com.example.bartexchangeai.service.RecommendationFeedbackService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -31,9 +32,18 @@ public class WebController {
     private final RecommendationFeedbackService recommendationFeedbackService;
     private final AuthorizationService authorizationService;
 
+    @GetMapping("/web/login")
+    public String login() {
+        return "login";
+    }
+
     @GetMapping("/web")
     public String home(Model model, Authentication authentication) {
         model.addAttribute("stats", dashboardController.getStats());
+        boolean authenticated = authentication != null
+                && authentication.isAuthenticated()
+                && !(authentication instanceof AnonymousAuthenticationToken);
+        model.addAttribute("authenticated", authenticated);
         if (authorizationService.isAdmin(authentication)) {
             LocalDate today = LocalDate.now();
             model.addAttribute("qualityCard",
